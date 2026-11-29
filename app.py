@@ -43,15 +43,23 @@ def build(kinds, translator=BEST, translator_dir=None):
             second["t"] = SecondStage(translator, path=translator_dir)
         return second["t"]
 
+    def feelings(english):
+        """Sentiment (Twitter RoBERTa) and emotions (GoEmotions) of each English line."""
+        from sentiment_en import EnglishEmotion, EnglishSentiment, describe
+        if "s" not in second:
+            second["s"], second["e"] = EnglishSentiment(), EnglishEmotion()
+        return "\n".join(describe(s, e) for s, e in zip(second["s"].predict(english), second["e"].predict(english)))
+
     def run(text, task_label, kind):
         lines = [l for l in (text or "").splitlines() if l.strip()][:MAX_LINES]
         if not lines:
-            return "", ""
+            return "", "", ""
         task = TASKS[task_label]
         if task == "en":
             script = get(kind).translate(lines, "ml")
-            return "\n".join(get_second().translate(script)), "\n".join(script)
-        return "\n".join(get(kind).translate(lines, task)), ""
+            english = get_second().translate(script)
+            return "\n".join(english), "\n".join(script), feelings(english)
+        return "\n".join(get(kind).translate(lines, task)), "", ""
 
     with gr.Blocks(title="Manglish translator") as demo:
         gr.Markdown("# Manglish translator\nClean up noisy romanised Malayalam, write it in Malayalam script, or "
@@ -59,12 +67,14 @@ def build(kinds, translator=BEST, translator_dir=None):
         with gr.Row():
             src = gr.Textbox(label="Manglish", lines=6, placeholder="njaaan naaale varummm")
             out = gr.Textbox(label="Output", lines=6)
-        script = gr.Textbox(label="Malayalam script used for the English (first step)", lines=3)
+        with gr.Row():
+            script = gr.Textbox(label="Malayalam script used for the English (first step)", lines=3)
+            feel = gr.Textbox(label="Sentiment · emotions of the English, one per line", lines=3)
         with gr.Row():
             task = gr.Radio(list(TASKS), value="Clean noisy Manglish", label="Task")
             kind = gr.Radio(kinds, value=kinds[0], label="First-stage model",
                             info="tiny: small, instant, best script scores. byt5: the large model, slower on CPU.")
-        gr.Button("Translate", variant="primary").click(run, [src, task, kind], [out, script])
+        gr.Button("Translate", variant="primary").click(run, [src, task, kind], [out, script, feel])
         gr.Examples(EXAMPLES, [src, task])
     return demo
 

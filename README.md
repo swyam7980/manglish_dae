@@ -242,6 +242,31 @@ The translator is gated: request access at https://huggingface.co/ai4bharat/indi
 with `hf download ai4bharat/indictrans2-indic-en-1B --exclude "pytorch_model.bin"`. `.deps_mt` holds the older
 transformers its custom code needs; the rest of the project keeps its own.
 
+### Numbers used as sounds, and sentiment of the English
+
+Chat Manglish uses digits for sounds: "gaya3" (Gayathri), "3ssur" (Thrissur), "2day", "gr8", "b4". `src/numspeak.py`
+writes these out before the script model reads the text (3 inside a word is "thri"; common English chat forms come
+from a small list). A number standing on its own ("5 manikku", "9876543210", "5:30") is a quantity and stays a digit,
+and so do units and names such as "10am", "4g", "1st", "mp3" and "ps5". The browser demo uses the same rules;
+`translate.py --no-speak` turns them off.
+
+The "Manglish → English" task also shows how each English sentence feels, from two ready-made models that read social
+media text (no training of ours): sentiment from `cardiffnlp/twitter-roberta-base-sentiment-latest` (CC BY 4.0;
+negative / neutral / positive, trained on about 124M tweets) and up to three emotions from
+`SamLowe/roberta-base-go_emotions` (MIT; GoEmotions' 28 labels from Reddit, such as love, admiration, gratitude, anger,
+fear), e.g. "I love you so much" → positive 97% · love 95%.
+
+```bash
+python src/sentiment_en.py "I love you so much" "I'm scared"
+python src/sentiment_en.py --eval     # needs DravidianCodeMix (zenodo.org/record/4750858, CC BY 4.0) in data/raw
+```
+
+`--eval` measures the whole chain on 953 Manglish YouTube comments with human labels (DravidianCodeMix test,
+Chakravarthi et al., 2021): accuracy 0.485 and macro-F1 0.443, against 0.462 / 0.211 for always answering positive
+(`results/ours_en/sentiment.md`). The sentiment model is not the weak link: film-fan slang is lost in translation
+("ejjathi item", amazing, becomes "Ejjatji here"; "box office ne kollaaame" becomes "Kill the Box Office"), so most
+positive comments come out neutral. Better script and translation steps raise this score too.
+
 ### Online translators for comparison
 
 `src/eval_online.py` scores Google Cloud Translation and Azure Translator on the same IN22 inputs as
