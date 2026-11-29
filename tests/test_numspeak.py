@@ -33,3 +33,24 @@ def test_translator_converts_before_the_model():
     tr._tiny = lambda chunk, task: seen.extend(chunk) or list(chunk)
     tr.translate(["gaya3 vannu", "njan 5 manikku varum"], "clean")
     assert seen == ["gayathri vannu", "njan 5 manikku varum"]
+
+
+def test_long_lines_are_split_at_punctuation_or_spaces():
+    from translate import CHUNK, split_long
+    text = ("svapradeshatthuninnu kutiyirakkappettavarute punaradhivaasatthinum, vadakkan shreelankayuteyum kizhakkan "
+            "shreelankayuteyum punarnirmaanatthinumaayi 500 kodi roopa neekkivekkuvaan njaan nirdeshikkunnu")
+    parts = split_long(text)
+    assert parts[0].endswith("punaradhivaasatthinum,") and all(len(p) <= CHUNK for p in parts)
+    assert " ".join(parts) == text
+    assert split_long("njan nale varum") == ["njan nale varum"]
+
+
+def test_translator_joins_the_pieces_of_a_long_line():
+    from translate import Translator
+    tr = Translator.__new__(Translator)
+    tr.kind, tr.tasks, tr.guard, tr.speak = "tiny", ("clean", "ml"), False, True
+    seen = []
+    tr._tiny = lambda chunk, task: seen.extend(chunk) or [c.upper() for c in chunk]
+    long_line = "aaaa " * 40 + "bbbb"
+    assert tr.translate([long_line.strip(), "short one"], "ml") == [long_line.strip().upper(), "SHORT ONE"]
+    assert len(seen) > 2 and max(map(len, seen)) <= 100

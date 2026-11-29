@@ -242,6 +242,16 @@ The translator is gated: request access at https://huggingface.co/ai4bharat/indi
 with `hf download ai4bharat/indictrans2-indic-en-1B --exclude "pytorch_model.bin"`. `.deps_mt` holds the older
 transformers its custom code needs; the rest of the project keeps its own.
 
+### Long sentences
+
+The script models learned sentences of up to 120 characters and read at most 200, so longer lines were cut short: on
+IN22's general set (195 characters on average, 381 of 1,024 sentences over 200) whole clauses went missing.
+`translate.py` now writes a line longer than 120 characters in pieces of up to 100, cut at punctuation or a word
+break, and joins them (the browser demo does the same). Through IndicTrans2 1B, English from typed Manglish on the
+general set rose from 23.5 to **32.6 BLEU** (chrF 49.2 to 61.8; paired bootstrap +8.2 sentence chrF, 95% CI +7.4 to
++8.9), from noisy input from 18.4 to 29.1, and from casual spellings from 23.1 to 31.9; conversation, whose sentences
+are short, is unchanged (27.5 typed). The real-Malayalam ceiling is 40.2.
+
 ### Numbers used as sounds, and sentiment of the English
 
 Chat Manglish uses digits for sounds: "gaya3" (Gayathri), "3ssur" (Thrissur), "2day", "gr8", "b4". `src/numspeak.py`

@@ -34,6 +34,29 @@ BYT5_MAX_SRC, BYT5_MAX_TGT = 192, 384
 END_PUNCT = re.compile(r"[\s.?!,;:]+$")
 
 
+CHUNK = 100
+LONG = 120  # the longest training sentence; anything up to this goes in whole, as in every earlier result
+
+
+def split_long(text, limit=CHUNK):
+    """Pieces of at most `limit` characters (one word longer than that stays whole): cut after the last , ; : . ? !
+    that leaves a piece of at least a third of the limit, else at the last space."""
+    out = []
+    text = text.strip()
+    while len(text) > limit:
+        head = text[:limit + 1]
+        cut = max(head.rfind(c) for c in ",;:.?!")
+        cut = cut + 1 if cut >= limit // 3 else head.rfind(" ")
+        if cut <= 0:  # no break inside the window: cut at the next space
+            nxt = text.find(" ", limit)
+            cut = nxt if nxt > 0 else len(text)
+        out.append(text[:cut].strip())
+        text = text[cut:].strip()
+    if text or not out:
+        out.append(text)
+    return out
+
+
 def split_end(text):
     """(text without its final punctuation, that punctuation squeezed: "pokunne ?" -> ("pokunne", "?"))."""
     m = END_PUNCT.search(text)
@@ -89,16 +112,26 @@ class Translator:
         texts = [t.strip().lower() for t in texts]
         if getattr(self, "speak", True):  # "gaya3" -> "gayathri", "2day" -> "today"; plain numbers stay digits (numspeak.py)
             texts = [speak_numbers(t) for t in texts]
-        ends = [""] * len(texts)
+        # The models learned sentences of up to LONG characters and read at most 200, so a longer line is cut at
+        # punctuation or word breaks into pieces of up to CHUNK characters, done piece by piece and joined again.
+        pieces, owner = [], []
+        for i, t in enumerate(texts):
+            for p in split_long(t) if getattr(self, "chunk", True) and len(t) > LONG else [t]:
+                pieces.append(p)
+                owner.append(i)
+        ends = [""] * len(pieces)
         if task == "ml":  # trained without end punctuation: take it off, write the script, put it back
-            texts, ends = map(list, zip(*map(split_end, texts))) if texts else ([], [])
+            pieces, ends = map(list, zip(*map(split_end, pieces))) if pieces else ([], [])
         fn = self._byt5 if self.kind == "byt5" else self._tiny
-        preds, _ = run_with_backoff(lambda c: fn(c, task), texts, batch)
+        preds, _ = run_with_backoff(lambda c: fn(c, task), pieces, batch)
         if task == "ml":
             preds = [self._tidy_end(p) + e for p, e in zip(preds, ends)]
         if task == "clean" and self.guard:
-            preds, _ = length_guard(preds, texts)
-        return preds
+            preds, _ = length_guard(preds, pieces)
+        joined = [[] for _ in texts]
+        for i, p in zip(owner, preds):
+            joined[i].append(p)
+        return [" ".join(x for x in parts if x) for parts in joined]
 
     @staticmethod
     def _tidy_end(pred):

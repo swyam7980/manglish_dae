@@ -120,20 +120,20 @@
     "chrF": 51.43
    },
    "tiny_dialect_typed": {
-    "BLEU": 27.63,
-    "chrF": 52.78
+    "BLEU": 27.46,
+    "chrF": 52.87
    },
    "tiny_dialect_noisy": {
-    "BLEU": 24.1,
-    "chrF": 49.24
+    "BLEU": 24.22,
+    "chrF": 49.62
    },
    "tiny_dialect_mixed": {
-    "BLEU": 27.33,
-    "chrF": 52.44
+    "BLEU": 27.0,
+    "chrF": 52.47
    },
    "tiny_dialect_dialect": {
-    "BLEU": 27.33,
-    "chrF": 52.57
+    "BLEU": 27.11,
+    "chrF": 52.56
    }
   },
   "azure": {
@@ -280,20 +280,20 @@
     "chrF": 48.67
    },
    "tiny_dialect_typed": {
-    "BLEU": 23.47,
-    "chrF": 49.16
+    "BLEU": 32.59,
+    "chrF": 61.77
    },
    "tiny_dialect_noisy": {
-    "BLEU": 18.41,
-    "chrF": 43.04
+    "BLEU": 29.07,
+    "chrF": 58.48
    },
    "tiny_dialect_mixed": {
-    "BLEU": 22.63,
-    "chrF": 48.78
+    "BLEU": 31.55,
+    "chrF": 61.31
    },
    "tiny_dialect_dialect": {
-    "BLEU": 23.11,
-    "chrF": 48.95
+    "BLEU": 31.88,
+    "chrF": 61.4
    }
   },
   "azure": {
@@ -320,186 +320,6 @@
   }
  },
  "vs": [
-  {
-   "set": "in22_conv",
-   "input": "gold",
-   "a": "it2_1b",
-   "b": "it2_dist",
-   "mean": 0.22,
-   "lo": -0.31,
-   "hi": 0.76
-  },
-  {
-   "set": "in22_conv",
-   "input": "tiny_typed",
-   "a": "it2_1b",
-   "b": "it2_dist",
-   "mean": 0.13,
-   "lo": -0.45,
-   "hi": 0.7
-  },
-  {
-   "set": "in22_conv",
-   "input": "gold",
-   "a": "it2_1b",
-   "b": "opus",
-   "mean": 16.9,
-   "lo": 15.8,
-   "hi": 17.97
-  },
-  {
-   "set": "in22_conv",
-   "input": "tiny_typed",
-   "a": "it2_1b",
-   "b": "opus",
-   "mean": 16.09,
-   "lo": 14.87,
-   "hi": 17.16
-  },
-  {
-   "set": "in22_conv",
-   "input": "gold",
-   "a": "it2_1b",
-   "b": "nllb",
-   "mean": 3.41,
-   "lo": 2.6,
-   "hi": 4.2
-  },
-  {
-   "set": "in22_conv",
-   "input": "tiny_typed",
-   "a": "it2_1b",
-   "b": "nllb",
-   "mean": 2.33,
-   "lo": 1.54,
-   "hi": 3.08
-  },
-  {
-   "set": "in22_conv",
-   "input": "typed",
-   "a": "it2_1b from byt5",
-   "b": "it2_1b from tiny",
-   "mean": -0.46,
-   "lo": -0.91,
-   "hi": -0.01
-  },
-  {
-   "set": "in22_conv",
-   "input": "dialect",
-   "a": "it2_1b from tiny_dialect",
-   "b": "it2_1b from tiny_script",
-   "mean": 1.2,
-   "lo": 0.81,
-   "hi": 1.66
-  },
-  {
-   "set": "in22_conv",
-   "input": "typed",
-   "a": "it2_1b from tiny_dialect",
-   "b": "it2_1b from tiny",
-   "mean": 0.93,
-   "lo": 0.47,
-   "hi": 1.41
-  },
-  {
-   "set": "in22_conv",
-   "input": "typed",
-   "a": "it2_1b from tiny_script",
-   "b": "it2_1b from tiny",
-   "mean": 0.57,
-   "lo": 0.18,
-   "hi": 0.96
-  },
-  {
-   "set": "in22_gen",
-   "input": "gold",
-   "a": "it2_1b",
-   "b": "it2_dist",
-   "mean": 1.43,
-   "lo": 0.96,
-   "hi": 1.87
-  },
-  {
-   "set": "in22_gen",
-   "input": "tiny_typed",
-   "a": "it2_1b",
-   "b": "it2_dist",
-   "mean": 1.26,
-   "lo": 0.85,
-   "hi": 1.7
-  },
-  {
-   "set": "in22_gen",
-   "input": "gold",
-   "a": "it2_1b",
-   "b": "opus",
-   "mean": 36.35,
-   "lo": 35.42,
-   "hi": 37.31
-  },
-  {
-   "set": "in22_gen",
-   "input": "tiny_typed",
-   "a": "it2_1b",
-   "b": "opus",
-   "mean": 26.61,
-   "lo": 25.7,
-   "hi": 27.54
-  },
-  {
-   "set": "in22_gen",
-   "input": "gold",
-   "a": "it2_1b",
-   "b": "nllb",
-   "mean": 6.55,
-   "lo": 5.89,
-   "hi": 7.24
-  },
-  {
-   "set": "in22_gen",
-   "input": "tiny_typed",
-   "a": "it2_1b",
-   "b": "nllb",
-   "mean": 4.58,
-   "lo": 3.9,
-   "hi": 5.17
-  },
-  {
-   "set": "in22_gen",
-   "input": "typed",
-   "a": "it2_1b from byt5",
-   "b": "it2_1b from tiny",
-   "mean": -0.83,
-   "lo": -1.26,
-   "hi": -0.37
-  },
-  {
-   "set": "in22_gen",
-   "input": "dialect",
-   "a": "it2_1b from tiny_dialect",
-   "b": "it2_1b from tiny_script",
-   "mean": 0.27,
-   "lo": -0.02,
-   "hi": 0.56
-  },
-  {
-   "set": "in22_gen",
-   "input": "typed",
-   "a": "it2_1b from tiny_dialect",
-   "b": "it2_1b from tiny",
-   "mean": 1.5,
-   "lo": 1.15,
-   "hi": 1.87
-  },
-  {
-   "set": "in22_gen",
-   "input": "typed",
-   "a": "it2_1b from tiny_script",
-   "b": "it2_1b from tiny",
-   "mean": 1.17,
-   "lo": 0.81,
-   "hi": 1.51
-  },
   {
    "set": "in22_conv",
    "input": "gold",
@@ -589,6 +409,186 @@
    "mean": -0.2,
    "lo": -0.76,
    "hi": 0.4
+  },
+  {
+   "set": "in22_conv",
+   "input": "gold",
+   "a": "it2_1b",
+   "b": "it2_dist",
+   "mean": 0.22,
+   "lo": -0.31,
+   "hi": 0.76
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_typed",
+   "a": "it2_1b",
+   "b": "it2_dist",
+   "mean": 0.13,
+   "lo": -0.45,
+   "hi": 0.7
+  },
+  {
+   "set": "in22_conv",
+   "input": "gold",
+   "a": "it2_1b",
+   "b": "opus",
+   "mean": 16.9,
+   "lo": 15.8,
+   "hi": 17.97
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_typed",
+   "a": "it2_1b",
+   "b": "opus",
+   "mean": 16.09,
+   "lo": 14.87,
+   "hi": 17.16
+  },
+  {
+   "set": "in22_conv",
+   "input": "gold",
+   "a": "it2_1b",
+   "b": "nllb",
+   "mean": 3.41,
+   "lo": 2.6,
+   "hi": 4.2
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_typed",
+   "a": "it2_1b",
+   "b": "nllb",
+   "mean": 2.33,
+   "lo": 1.54,
+   "hi": 3.08
+  },
+  {
+   "set": "in22_conv",
+   "input": "typed",
+   "a": "it2_1b from byt5",
+   "b": "it2_1b from tiny",
+   "mean": -0.46,
+   "lo": -0.91,
+   "hi": -0.01
+  },
+  {
+   "set": "in22_conv",
+   "input": "dialect",
+   "a": "it2_1b from tiny_dialect",
+   "b": "it2_1b from tiny_script",
+   "mean": 1.25,
+   "lo": 0.79,
+   "hi": 1.8
+  },
+  {
+   "set": "in22_conv",
+   "input": "typed",
+   "a": "it2_1b from tiny_dialect",
+   "b": "it2_1b from tiny",
+   "mean": 1.01,
+   "lo": 0.57,
+   "hi": 1.51
+  },
+  {
+   "set": "in22_conv",
+   "input": "typed",
+   "a": "it2_1b from tiny_script",
+   "b": "it2_1b from tiny",
+   "mean": 0.57,
+   "lo": 0.18,
+   "hi": 0.96
+  },
+  {
+   "set": "in22_gen",
+   "input": "gold",
+   "a": "it2_1b",
+   "b": "it2_dist",
+   "mean": 1.43,
+   "lo": 0.96,
+   "hi": 1.87
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_typed",
+   "a": "it2_1b",
+   "b": "it2_dist",
+   "mean": 1.26,
+   "lo": 0.85,
+   "hi": 1.7
+  },
+  {
+   "set": "in22_gen",
+   "input": "gold",
+   "a": "it2_1b",
+   "b": "opus",
+   "mean": 36.35,
+   "lo": 35.42,
+   "hi": 37.31
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_typed",
+   "a": "it2_1b",
+   "b": "opus",
+   "mean": 26.61,
+   "lo": 25.7,
+   "hi": 27.54
+  },
+  {
+   "set": "in22_gen",
+   "input": "gold",
+   "a": "it2_1b",
+   "b": "nllb",
+   "mean": 6.55,
+   "lo": 5.89,
+   "hi": 7.24
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_typed",
+   "a": "it2_1b",
+   "b": "nllb",
+   "mean": 4.58,
+   "lo": 3.9,
+   "hi": 5.17
+  },
+  {
+   "set": "in22_gen",
+   "input": "typed",
+   "a": "it2_1b from byt5",
+   "b": "it2_1b from tiny",
+   "mean": -0.83,
+   "lo": -1.26,
+   "hi": -0.37
+  },
+  {
+   "set": "in22_gen",
+   "input": "dialect",
+   "a": "it2_1b from tiny_dialect",
+   "b": "it2_1b from tiny_script",
+   "mean": 8.33,
+   "lo": 7.55,
+   "hi": 9.13
+  },
+  {
+   "set": "in22_gen",
+   "input": "typed",
+   "a": "it2_1b from tiny_dialect",
+   "b": "it2_1b from tiny",
+   "mean": 9.66,
+   "lo": 8.85,
+   "hi": 10.47
+  },
+  {
+   "set": "in22_gen",
+   "input": "typed",
+   "a": "it2_1b from tiny_script",
+   "b": "it2_1b from tiny",
+   "mean": 1.17,
+   "lo": 0.81,
+   "hi": 1.51
   }
  ]
 }

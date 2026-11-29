@@ -159,6 +159,23 @@ function guard(pred, noisy) {
   return pred.replace(/ /g, '').length < GUARD_MIN_RATIO * fb.replace(/ /g, '').length ? fb : pred;
 }
 
+// lines longer than the training sentences are written piece by piece (same rules as split_long in src/translate.py)
+const LONG = 120, CHUNK = 100;
+function splitLong(text, limit = CHUNK) {
+  const out = [];
+  text = text.trim();
+  while (text.length > limit) {
+    const head = text.slice(0, limit + 1);
+    let cut = Math.max(...[',', ';', ':', '.', '?', '!'].map(c => head.lastIndexOf(c)));
+    cut = cut >= Math.floor(limit / 3) ? cut + 1 : head.lastIndexOf(' ');
+    if (cut <= 0) { const nxt = text.indexOf(' ', limit); cut = nxt > 0 ? nxt : text.length; }
+    out.push(text.slice(0, cut).trim());
+    text = text.slice(cut).trim();
+  }
+  if (text || !out.length) out.push(text);
+  return out;
+}
+
 async function run() {
   const lines = $('src').value.split('\n').map(l => speakNumbers(l.trim().toLowerCase())).filter(Boolean).slice(0, 50);
   if (!lines.length) return;
@@ -166,15 +183,18 @@ async function run() {
   const t0 = performance.now(), out = [];
   try {
     for (const l of lines) {
-      if (task === 'ml') {  // trained without end punctuation: take it off, write the script, put it back
-        const m = l.match(/[\s.?!,;:]+$/);
-        let p = (await translateLine(m ? l.slice(0, m.index) : l)).replace(/[\s.?!,;:]+$/, '');
-        if (/[\u0d46\u0d47]\u0d02$/.test(p)) p = p.slice(0, -1);  // a stray final sign after a vowel sign
-        out.push(p + (m ? m[0].replace(/\s+/g, '') : ''));
-      } else {
-        const p = await translateLine(l);
-        out.push(guard(p, l));
+      const parts = [];
+      for (const piece of (l.length > LONG ? splitLong(l) : [l])) {
+        if (task === 'ml') {  // trained without end punctuation: take it off, write the script, put it back
+          const m = piece.match(/[\s.?!,;:]+$/);
+          let p = (await translateLine(m ? piece.slice(0, m.index) : piece)).replace(/[\s.?!,;:]+$/, '');
+          if (/[\u0d46\u0d47]\u0d02$/.test(p)) p = p.slice(0, -1);  // a stray final sign after a vowel sign
+          parts.push(p + (m ? m[0].replace(/\s+/g, '') : ''));
+        } else {
+          parts.push(guard(await translateLine(piece), piece));
+        }
       }
+      out.push(parts.filter(Boolean).join(' '));
       $('out').textContent = out.join('\n');
     }
     status(`${lines.length} line${lines.length > 1 ? 's' : ''} in ${((performance.now() - t0) / 1000).toFixed(2)} s, on this device`);

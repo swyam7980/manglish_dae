@@ -19,7 +19,7 @@ from eval_en import boot, en_scores, sentence_chrf
 from noise import dialect_variants
 from translators import BEST, LICENCES, SYSTEMS, Translator
 
-ONLINE_LICENCE = {"google": "Google Cloud API (paid)", "azure": "Azure API (paid)"}  # eval_online.py
+ONLINE_LICENCE = {"google": "Google Cloud API (paid)", "azure": "Azure API (paid)", "sarvam": "GPL-3.0"}  # eval_online.py
 
 SETS = ("in22_conv", "in22_gen")
 INPUTS = {"gold": "ml", "tiny_typed": "script_ours_tiny_en__roman", "tiny_noisy": "script_ours_tiny_en__noisy",

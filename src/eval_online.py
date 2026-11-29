@@ -14,9 +14,10 @@ import numpy as np
 import pandas as pd
 
 from config import RES_DIR
-from eval_translators import SETS, write_markdown
-from online_mt import OnlineTranslator
-from translators import BEST
+
+SETS = ("in22_conv", "in22_gen")
+BEST = "it2_1b"
+LOCAL = ("sarvam",)  # local models scored the same way (sarvam_mt.py); loaded before anything imports deps_mt
 
 COLUMNS = {"gold": "ml", "tiny_dialect_typed": "script_ours_tiny_dialect__typed",
            "tiny_dialect_noisy": "script_ours_tiny_dialect__noisy", "tiny_dialect_mixed": "script_ours_tiny_dialect__mixed",
@@ -27,7 +28,7 @@ DEFAULT_INPUTS = {"in22_conv": ("gold", "tiny_dialect_typed"), "in22_gen": ("gol
 def main(argv=None):
     from eval_en import boot, en_scores, sentence_chrf
     ap = argparse.ArgumentParser()
-    ap.add_argument("--services", nargs="+", choices=["google", "azure"], required=True)
+    ap.add_argument("--services", nargs="+", choices=["google", "azure", *LOCAL], required=True)
     ap.add_argument("--inputs", nargs="+", choices=list(COLUMNS), help="same inputs for both sets (default: "
                     "conversation real + Tiny typed, general real only: fits Google's free tier)")
     ap.add_argument("--sets", nargs="+", choices=SETS, default=list(SETS))
@@ -40,11 +41,18 @@ def main(argv=None):
     frames = {s: pd.read_csv(out / f"preds_mt_{s}.csv") for s in a.sets}
     plan = {s: tuple(a.inputs) if a.inputs else DEFAULT_INPUTS[s] for s in a.sets}
     for service in a.services:
-        tr = OnlineTranslator(service, a.max_month_chars)
-        texts = [t for s, keys in plan.items() for k in keys for t in frames[s][COLUMNS[k]].fillna("").astype(str)]
-        print(f"[{service}] {tr.cost_of(texts):,} new characters; used this month {tr.used():,} of {tr.limit:,}")
-        if a.dry_run:
-            continue
+        if service in LOCAL:
+            if a.dry_run:
+                continue
+            from sarvam_mt import SarvamTranslator
+            tr = SarvamTranslator()
+        else:
+            from online_mt import OnlineTranslator
+            tr = OnlineTranslator(service, a.max_month_chars)
+            texts = [t for s, keys in plan.items() for k in keys for t in frames[s][COLUMNS[k]].fillna("").astype(str)]
+            print(f"[{service}] {tr.cost_of(texts):,} new characters; used this month {tr.used():,} of {tr.limit:,}")
+            if a.dry_run:
+                continue
         for st, keys in plan.items():
             f, refs = frames[st], frames[st]["en"].astype(str).tolist()
             for k in keys:
@@ -53,6 +61,8 @@ def main(argv=None):
                 summary.setdefault(st, {}).setdefault(service, {})[k] = en_scores(p, refs)
                 print(f"[{service}] {st}/{k}: {summary[st][service][k]}", flush=True)
             f.to_csv(out / f"preds_mt_{st}.csv", index=False)
+            path.write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
+        del tr
     if a.dry_run:
         return
     rng = np.random.default_rng(0)
@@ -68,6 +78,7 @@ def main(argv=None):
                     vs.append({"set": st, "input": k, "a": service, "b": BEST, "mean": m, "lo": lo, "hi": hi})
     summary["vs"] = vs
     path.write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
+    from eval_translators import write_markdown  # imports deps_mt: only after the local models are done
     write_markdown(summary, out / "translators.md")
     print((out / "translators.md").read_text(encoding="utf-8"))
 
