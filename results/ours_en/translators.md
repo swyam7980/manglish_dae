@@ -8,6 +8,7 @@
 | it2_1b | MIT | 31.2 / 55.4 | 26.6 / 52.0 | 22.5 / 47.7 | 26.2 / 51.5 | 25.8 / 51.2 | 21.8 / 47.0 | 27.3 / 52.6 | 27.3 / 52.4 | 24.1 / 49.2 | 27.6 / 52.8 | 25.9 / 51.4 | 27.1 / 52.4 | 23.4 / 48.7 | 27.3 / 52.6 |
 | opus | Apache-2.0 | 13.8 / 34.7 | 10.8 / 32.2 | 8.9 / 29.6 | 10.6 / 31.8 | 10.4 / 31.7 | 8.1 / 29.1 | - | - | - | - | - | - | - | - |
 | nllb | CC BY-NC 4.0 | 26.9 / 51.5 | 23.3 / 48.6 | 19.5 / 44.1 | 22.6 / 48.0 | 22.7 / 48.1 | 19.0 / 44.0 | - | - | - | - | - | - | - | - |
+| azure | Azure API (paid) | 31.6 / 56.6 | - | - | - | - | - | 28.6 / 54.2 | 28.3 / 54.1 | 25.7 / 50.9 | 29.0 / 54.6 | - | - | - | - |
 
 ## in22_gen
 
@@ -17,6 +18,7 @@
 | it2_1b | MIT | 40.2 / 66.1 | 21.9 / 47.7 | 16.7 / 41.1 | 21.1 / 47.1 | 21.5 / 46.7 | 18.0 / 42.9 | 23.1 / 49.0 | 22.6 / 48.8 | 18.4 / 43.0 | 23.5 / 49.2 | 23.1 / 48.7 | 22.3 / 47.9 | 18.0 / 42.6 | 23.2 / 48.7 |
 | opus | Apache-2.0 | 5.8 / 28.6 | 4.7 / 23.9 | 3.8 / 21.3 | 4.3 / 23.4 | 4.8 / 23.3 | 3.9 / 21.8 | - | - | - | - | - | - | - | - |
 | nllb | CC BY-NC 4.0 | 31.6 / 59.4 | 17.4 / 43.5 | 13.2 / 37.7 | 16.9 / 43.1 | 16.8 / 42.0 | 14.5 / 39.0 | - | - | - | - | - | - | - | - |
+| azure | Azure API (paid) | 36.9 / 64.5 | - | - | - | - | - | 22.9 / 49.1 | 22.3 / 48.8 | 18.0 / 43.1 | 23.2 / 49.1 | - | - | - | - |
 
 Paired bootstrap on sentence chrF (first minus second, positive favours the first):
 
@@ -40,3 +42,13 @@ Paired bootstrap on sentence chrF (first minus second, positive favours the firs
 - in22_gen/dialect: it2_1b from tiny_dialect - it2_1b from tiny_script: +0.27 (95% CI -0.02 to +0.56)
 - in22_gen/typed: it2_1b from tiny_dialect - it2_1b from tiny: +1.50 (95% CI +1.15 to +1.87)
 - in22_gen/typed: it2_1b from tiny_script - it2_1b from tiny: +1.17 (95% CI +0.81 to +1.51)
+- in22_conv/gold: azure - it2_1b: +1.65 (95% CI +0.99 to +2.37)
+- in22_conv/tiny_dialect_typed: azure - it2_1b: +2.63 (95% CI +1.89 to +3.36)
+- in22_conv/tiny_dialect_noisy: azure - it2_1b: +2.24 (95% CI +1.57 to +2.95)
+- in22_conv/tiny_dialect_mixed: azure - it2_1b: +2.38 (95% CI +1.68 to +3.12)
+- in22_conv/tiny_dialect_dialect: azure - it2_1b: +2.58 (95% CI +1.85 to +3.29)
+- in22_gen/gold: azure - it2_1b: -1.58 (95% CI -2.20 to -1.02)
+- in22_gen/tiny_dialect_typed: azure - it2_1b: -0.32 (95% CI -0.95 to +0.28)
+- in22_gen/tiny_dialect_noisy: azure - it2_1b: -0.13 (95% CI -0.70 to +0.45)
+- in22_gen/tiny_dialect_mixed: azure - it2_1b: -0.24 (95% CI -0.84 to +0.31)
+- in22_gen/tiny_dialect_dialect: azure - it2_1b: -0.20 (95% CI -0.76 to +0.40)

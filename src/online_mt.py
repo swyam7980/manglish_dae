@@ -21,6 +21,7 @@ FREE_CHARS = {"google": 500_000, "azure": 2_000_000}
 KEYS = {"google": ("GOOGLE_TRANSLATE_KEY",), "azure": ("AZURE_TRANSLATOR_KEY", "AZURE_TRANSLATOR_REGION")}
 BATCH = {"google": 100, "azure": 100}
 MAX_REQUEST_CHARS = {"google": 25_000, "azure": 45_000}
+PER_MINUTE = {"azure": 30_000}  # Azure's free tier throttles at about 33,300 characters a minute
 
 
 def load_secrets(path=None):
@@ -50,7 +51,7 @@ class OnlineTranslator:
         self.path = OUT_DIR / "online_mt" / f"{service}.json"
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.store = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {"cache": {}, "usage": {}}
-        self.http = None
+        self.http, self.sent = None, []
 
     def _save(self):
         tmp = self.path.with_suffix(".tmp")
@@ -89,11 +90,27 @@ class OnlineTranslator:
             self._save()
         return [self.store["cache"].get(t, "") if t.strip() else "" for t in texts]
 
-    def _call(self, chunk, tries=6):
+    def _pace(self, size):
+        """Wait until sending `size` more characters keeps the last minute under the service's rate limit."""
+        cap = PER_MINUTE.get(self.service)
+        if not cap:
+            return
+        while True:
+            now = time.monotonic()
+            self.sent = [(t, n) for t, n in self.sent if now - t < 60]
+            if not self.sent or sum(n for _, n in self.sent) + size <= cap:
+                break
+            time.sleep(max(0.5, 60 - (now - self.sent[0][0])))
+        self.sent.append((time.monotonic(), size))
+
+    def _call(self, chunk, tries=12):
         import deps_mt  # noqa: F401  (requests lives in .deps_mt)
         import requests
         self.http = self.http or requests.Session()
+        self._pace(sum(len(t) for t in chunk))
+        last = "no response"
         for i in range(tries):
+            wait = min(60, 2 ** i)
             try:
                 if self.service == "google":
                     r = self.http.post("https://translation.googleapis.com/language/translate/v2",
@@ -113,7 +130,11 @@ class OnlineTranslator:
                         return [t["translations"][0]["text"] for t in r.json()]
                 if r.status_code in (400, 401, 403):  # bad key, API not enabled, or quota: retrying will not help
                     raise SystemExit(f"{self.service}: HTTP {r.status_code}: {r.text[:300]}")
-            except requests.RequestException:
-                pass
-            time.sleep(2 ** i)
-        raise RuntimeError(f"{self.service}: request kept failing")
+                last = f"HTTP {r.status_code}"
+                if r.status_code == 429:  # rate limited: wait as long as the service asks, at least a minute
+                    wait = max(60, int(r.headers.get("Retry-After", "0") or 0))
+            except requests.RequestException as e:
+                last = type(e).__name__
+            print(f"[{self.service}] {last}; retrying in {wait} s", flush=True)
+            time.sleep(wait)
+        raise RuntimeError(f"{self.service}: request kept failing ({last})")

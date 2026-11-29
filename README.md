@@ -300,6 +300,21 @@ AZURE_TRANSLATOR_REGION=centralindia
 translation is cached in `outputs/online_mt/`, and a run that would take a month past the free allowance (Google
 500,000 characters, Azure 2,000,000) stops before sending anything; `--max-month-chars` raises the limit.
 
+Azure Translator against IndicTrans2 1B (BLEU / chrF; "from our script" is the Malayalam our current Tiny wrote from
+Manglish; 844,000 characters, inside Azure's free tier; difference is the paired bootstrap on sentence chrF):
+
+| IN22 set, input | IndicTrans2 1B | Azure | Azure minus IndicTrans2, chrF (95% CI) |
+|---|---|---|---|
+| Conversation, real Malayalam | 31.2 / 55.4 | 31.6 / 56.6 | +1.7 (+1.0 to +2.4) |
+| Conversation, from our script (typed) | 27.6 / 52.8 | 29.0 / 54.6 | +2.6 (+1.9 to +3.4) |
+| Conversation, from our script (noisy / mixed / casual) | 24.1 / 27.3 / 27.3 BLEU | 25.7 / 28.3 / 28.6 BLEU | +2.2 to +2.6 |
+| General, real Malayalam | 40.2 / 66.1 | 36.9 / 64.5 | -1.6 (-2.2 to -1.0) |
+| General, from our script (typed) | 23.5 / 49.2 | 23.2 / 49.1 | -0.3 (-1.0 to +0.3) |
+
+Azure is ahead on conversation by about 1.5 BLEU, behind on formal text from real Malayalam, and level on formal text
+from our script. A commercial translator is therefore not much better than the open one, and on general text most of
+what is lost between real Malayalam (40.2) and Manglish (23.5) is lost in our script step, not in the translation.
+
 ### Free hosting
 
 * **Browser demo (no server, no model on the site):** `python src/build_demo.py` then `python src/publish_pages.py` adds

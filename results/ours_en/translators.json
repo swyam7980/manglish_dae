@@ -135,6 +135,28 @@
     "BLEU": 27.33,
     "chrF": 52.57
    }
+  },
+  "azure": {
+   "gold": {
+    "BLEU": 31.61,
+    "chrF": 56.56
+   },
+   "tiny_dialect_typed": {
+    "BLEU": 29.02,
+    "chrF": 54.59
+   },
+   "tiny_dialect_noisy": {
+    "BLEU": 25.74,
+    "chrF": 50.85
+   },
+   "tiny_dialect_mixed": {
+    "BLEU": 28.32,
+    "chrF": 54.11
+   },
+   "tiny_dialect_dialect": {
+    "BLEU": 28.6,
+    "chrF": 54.21
+   }
   }
  },
  "in22_gen": {
@@ -272,6 +294,28 @@
    "tiny_dialect_dialect": {
     "BLEU": 23.11,
     "chrF": 48.95
+   }
+  },
+  "azure": {
+   "gold": {
+    "BLEU": 36.87,
+    "chrF": 64.49
+   },
+   "tiny_dialect_typed": {
+    "BLEU": 23.18,
+    "chrF": 49.14
+   },
+   "tiny_dialect_noisy": {
+    "BLEU": 18.03,
+    "chrF": 43.14
+   },
+   "tiny_dialect_mixed": {
+    "BLEU": 22.33,
+    "chrF": 48.82
+   },
+   "tiny_dialect_dialect": {
+    "BLEU": 22.92,
+    "chrF": 49.06
    }
   }
  },
@@ -455,6 +499,96 @@
    "mean": 1.17,
    "lo": 0.81,
    "hi": 1.51
+  },
+  {
+   "set": "in22_conv",
+   "input": "gold",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": 1.65,
+   "lo": 0.99,
+   "hi": 2.37
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_dialect_typed",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": 2.63,
+   "lo": 1.89,
+   "hi": 3.36
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_dialect_noisy",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": 2.24,
+   "lo": 1.57,
+   "hi": 2.95
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_dialect_mixed",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": 2.38,
+   "lo": 1.68,
+   "hi": 3.12
+  },
+  {
+   "set": "in22_conv",
+   "input": "tiny_dialect_dialect",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": 2.58,
+   "lo": 1.85,
+   "hi": 3.29
+  },
+  {
+   "set": "in22_gen",
+   "input": "gold",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": -1.58,
+   "lo": -2.2,
+   "hi": -1.02
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_dialect_typed",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": -0.32,
+   "lo": -0.95,
+   "hi": 0.28
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_dialect_noisy",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": -0.13,
+   "lo": -0.7,
+   "hi": 0.45
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_dialect_mixed",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": -0.24,
+   "lo": -0.84,
+   "hi": 0.31
+  },
+  {
+   "set": "in22_gen",
+   "input": "tiny_dialect_dialect",
+   "a": "azure",
+   "b": "it2_1b",
+   "mean": -0.2,
+   "lo": -0.76,
+   "hi": 0.4
   }
  ]
 }
