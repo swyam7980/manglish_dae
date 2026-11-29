@@ -1,0 +1,375 @@
+{
+  "encoder": "ours_tiny_dialect",
+  "trained_on_everyday": true,
+  "train_rows": 26801,
+  "sets": {
+    "comments": {
+      "about": "DravidianCodeMix test: Manglish YouTube comments; human sentiment, silver emotion (GoEmotions on our machine translation)",
+      "rows": 1040,
+      "ours": {
+        "sentiment": {
+          "n": 1040,
+          "accuracy": 0.6673,
+          "macro_f1": 0.6201,
+          "per_class": {
+            "positive": {
+              "f1": 0.7428,
+              "support": 440
+            },
+            "negative": {
+              "f1": 0.5849,
+              "support": 162
+            },
+            "mixed": {
+              "f1": 0.5,
+              "support": 87
+            },
+            "neutral": {
+              "f1": 0.6528,
+              "support": 351
+            }
+          }
+        },
+        "emotion": {
+          "n": 1038,
+          "accuracy": 0.7091,
+          "macro_f1": 0.3828,
+          "per_class": {
+            "joy": {
+              "f1": 0.3548,
+              "support": 123
+            },
+            "love": {
+              "f1": 0.5517,
+              "support": 40
+            },
+            "sadness": {
+              "f1": 0.1579,
+              "support": 29
+            },
+            "anger": {
+              "f1": 0.2041,
+              "support": 31
+            },
+            "fear": {
+              "f1": 0.0,
+              "support": 1
+            },
+            "surprise": {
+              "f1": 0.5946,
+              "support": 145
+            },
+            "neutral": {
+              "f1": 0.8165,
+              "support": 669
+            }
+          }
+        }
+      },
+      "char_ngram_logreg": {
+        "sentiment": {
+          "n": 1040,
+          "accuracy": 0.6885,
+          "macro_f1": 0.6271,
+          "per_class": {
+            "positive": {
+              "f1": 0.755,
+              "support": 440
+            },
+            "negative": {
+              "f1": 0.6082,
+              "support": 162
+            },
+            "mixed": {
+              "f1": 0.4583,
+              "support": 87
+            },
+            "neutral": {
+              "f1": 0.6871,
+              "support": 351
+            }
+          }
+        },
+        "emotion": {
+          "n": 1038,
+          "accuracy": 0.7158,
+          "macro_f1": 0.42,
+          "per_class": {
+            "joy": {
+              "f1": 0.4348,
+              "support": 123
+            },
+            "love": {
+              "f1": 0.5833,
+              "support": 40
+            },
+            "sadness": {
+              "f1": 0.3,
+              "support": 29
+            },
+            "anger": {
+              "f1": 0.1935,
+              "support": 31
+            },
+            "fear": {
+              "f1": 0.0,
+              "support": 1
+            },
+            "surprise": {
+              "f1": 0.6014,
+              "support": 145
+            },
+            "neutral": {
+              "f1": 0.8272,
+              "support": 669
+            }
+          }
+        }
+      },
+      "majority": {
+        "sentiment": {
+          "n": 1040,
+          "accuracy": 0.4231,
+          "macro_f1": 0.1487,
+          "per_class": {
+            "positive": {
+              "f1": 0.5946,
+              "support": 440
+            },
+            "negative": {
+              "f1": 0.0,
+              "support": 162
+            },
+            "mixed": {
+              "f1": 0.0,
+              "support": 87
+            },
+            "neutral": {
+              "f1": 0.0,
+              "support": 351
+            }
+          }
+        },
+        "emotion": {
+          "n": 1038,
+          "accuracy": 0.6445,
+          "macro_f1": 0.112,
+          "per_class": {
+            "joy": {
+              "f1": 0.0,
+              "support": 123
+            },
+            "love": {
+              "f1": 0.0,
+              "support": 40
+            },
+            "sadness": {
+              "f1": 0.0,
+              "support": 29
+            },
+            "anger": {
+              "f1": 0.0,
+              "support": 31
+            },
+            "fear": {
+              "f1": 0.0,
+              "support": 1
+            },
+            "surprise": {
+              "f1": 0.0,
+              "support": 145
+            },
+            "neutral": {
+              "f1": 0.7838,
+              "support": 669
+            }
+          }
+        }
+      }
+    },
+    "everyday": {
+      "about": "everyday sentences held out from the Manglish-English pairs; silver labels (GoEmotions on the human English)",
+      "rows": 1033,
+      "ours": {
+        "sentiment": {
+          "n": 823,
+          "accuracy": 0.7716,
+          "macro_f1": 0.76,
+          "per_class": {
+            "positive": {
+              "f1": 0.7962,
+              "support": 328
+            },
+            "negative": {
+              "f1": 0.8359,
+              "support": 297
+            },
+            "mixed": {
+              "f1": 0.0,
+              "support": 0
+            },
+            "neutral": {
+              "f1": 0.6479,
+              "support": 198
+            }
+          }
+        },
+        "emotion": {
+          "n": 1033,
+          "accuracy": 0.726,
+          "macro_f1": 0.6985,
+          "per_class": {
+            "joy": {
+              "f1": 0.6505,
+              "support": 197
+            },
+            "love": {
+              "f1": 0.7143,
+              "support": 133
+            },
+            "sadness": {
+              "f1": 0.7805,
+              "support": 196
+            },
+            "anger": {
+              "f1": 0.5857,
+              "support": 75
+            },
+            "fear": {
+              "f1": 0.6364,
+              "support": 29
+            },
+            "surprise": {
+              "f1": 0.865,
+              "support": 205
+            },
+            "neutral": {
+              "f1": 0.6569,
+              "support": 198
+            }
+          }
+        }
+      },
+      "char_ngram_logreg": {
+        "sentiment": {
+          "n": 823,
+          "accuracy": 0.712,
+          "macro_f1": 0.699,
+          "per_class": {
+            "positive": {
+              "f1": 0.7349,
+              "support": 328
+            },
+            "negative": {
+              "f1": 0.7566,
+              "support": 297
+            },
+            "mixed": {
+              "f1": 0.0,
+              "support": 0
+            },
+            "neutral": {
+              "f1": 0.6056,
+              "support": 198
+            }
+          }
+        },
+        "emotion": {
+          "n": 1033,
+          "accuracy": 0.6834,
+          "macro_f1": 0.6676,
+          "per_class": {
+            "joy": {
+              "f1": 0.6051,
+              "support": 197
+            },
+            "love": {
+              "f1": 0.632,
+              "support": 133
+            },
+            "sadness": {
+              "f1": 0.7309,
+              "support": 196
+            },
+            "anger": {
+              "f1": 0.4965,
+              "support": 75
+            },
+            "fear": {
+              "f1": 0.7347,
+              "support": 29
+            },
+            "surprise": {
+              "f1": 0.8341,
+              "support": 205
+            },
+            "neutral": {
+              "f1": 0.6398,
+              "support": 198
+            }
+          }
+        }
+      },
+      "majority": {
+        "sentiment": {
+          "n": 823,
+          "accuracy": 0.3985,
+          "macro_f1": 0.19,
+          "per_class": {
+            "positive": {
+              "f1": 0.5699,
+              "support": 328
+            },
+            "negative": {
+              "f1": 0.0,
+              "support": 297
+            },
+            "mixed": {
+              "f1": 0.0,
+              "support": 0
+            },
+            "neutral": {
+              "f1": 0.0,
+              "support": 198
+            }
+          }
+        },
+        "emotion": {
+          "n": 1033,
+          "accuracy": 0.1917,
+          "macro_f1": 0.046,
+          "per_class": {
+            "joy": {
+              "f1": 0.0,
+              "support": 197
+            },
+            "love": {
+              "f1": 0.0,
+              "support": 133
+            },
+            "sadness": {
+              "f1": 0.0,
+              "support": 196
+            },
+            "anger": {
+              "f1": 0.0,
+              "support": 75
+            },
+            "fear": {
+              "f1": 0.0,
+              "support": 29
+            },
+            "surprise": {
+              "f1": 0.0,
+              "support": 205
+            },
+            "neutral": {
+              "f1": 0.3217,
+              "support": 198
+            }
+          }
+        }
+      }
+    }
+  }
+}
