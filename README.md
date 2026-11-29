@@ -242,48 +242,6 @@ The translator is gated: request access at https://huggingface.co/ai4bharat/indi
 with `hf download ai4bharat/indictrans2-indic-en-1B --exclude "pytorch_model.bin"`. `.deps_mt` holds the older
 transformers its custom code needs; the rest of the project keeps its own.
 
-### Sentiment and emotion: a mood head on Manglish-Tiny
-
-Every line also gets a sentiment (positive, negative, mixed, neutral) and an emotion (joy, love, sadness, anger, fear,
-surprise, neutral). `src/mood.py` adds a small head (one transformer layer, mean + max pooling, two classifiers; 2.1M
-parameters, 2.1 MB as int8 ONNX) on the Tiny script model's encoder. The encoder is frozen, so cleaning and script
-outputs do not change. Training data (`src/mood_data.py`):
-
-* **YouTube comments.** About 10,000 Manglish comments from [DravidianCodeMix](https://zenodo.org/record/4750858)
-  (Chakravarthi et al., 2021, CC BY 4.0) with human sentiment labels (unknown_state becomes neutral; comments in
-  Malayalam script and not-malayalam ones are left out). No Manglish emotion data exists, so emotion labels are silver:
-  the comment goes through our English pipeline and the English is scored by the GoEmotions classifier
-  `SamLowe/roberta-base-go_emotions` (MIT), its 28 labels grouped into our 7.
-* **Everyday sentences** (`--pairs`). The comments are all about film trailers, so 20,700 sentences from the
-  Manglish-English pairs are added, labelled by the same classifier on their human English (kept only when it is sure:
-  emotion ≥ 0.5, neutral ≥ 0.7; at most 4,000 per emotion). Sentiment follows a clear emotion; these rows never say
-  "mixed".
-
-```bash
-cd src
-python mood_data.py && python mood_data.py --pairs
-python mood.py train --pairs && python mood.py eval && python mood.py export
-python mood.py predict "enikku ninne othiri ishtamaanu" "enikku pedi aakunnu"
-```
-
-Test results (`results/ours_mood/mood.md`; macro-F1, the baseline is a character 1-4-gram logistic regression trained
-on the same rows):
-
-| Test set | Sentiment: ours / baseline | Emotion: ours / baseline |
-|---|---|---|
-| YouTube comments (1,040; human sentiment, silver emotion) | 0.62 / 0.63 | 0.38 / 0.42 |
-| Everyday sentences (1,033; silver) | **0.76** / 0.70 | **0.70** / 0.67 |
-
-Trained on comments only, the head scored 0.65 / 0.42 on comments but 0.36 / 0.30 on everyday sentences, so the
-everyday rows were kept. Limits: emotion labels are machine-made (on the comments they come through a rough
-translation), the everyday test shares its labeller with training, and fear has under 500 examples. Sentences like
-"nee illathe enikku jeevikkan pattilla" (I can't live without you) still come out as anger, not love. For a real
-check, label `data/mood_hand.csv` (300 sentences: half IN22 conversation, half comments; columns sentiment and
-emotion, any can be blank) and run `python mood.py eval --hand ../data/mood_hand.csv`.
-
-The app shows the mood next to every output, and the browser demo does too when the model folder also holds
-`mood.int8.onnx` and `mood_config.json`.
-
 ### Online translators for comparison
 
 `src/eval_online.py` scores Google Cloud Translation and Azure Translator on the same IN22 inputs as

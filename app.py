@@ -20,8 +20,6 @@ import gradio as gr  # noqa: E402
 from translate import DEFAULT_DIRS, Translator  # noqa: E402
 from translators import BEST, SYSTEMS, Translator as SecondStage  # noqa: E402
 
-MOOD_DIR = DEFAULT_DIRS["tiny"]  # the mood head sits on the Tiny script model's encoder (src/mood.py)
-
 TASKS = {"Clean noisy Manglish": "clean", "Manglish → Malayalam script": "ml", "Manglish → English": "en"}
 EXAMPLES = [["njaaan naaale varummm", "Clean noisy Manglish"],
             ["ente ammaye ariyooo", "Clean noisy Manglish"],
@@ -33,7 +31,7 @@ MAX_LINES = 200
 
 
 def build(kinds, translator=BEST, translator_dir=None):
-    first, second, mood = {}, {}, {}
+    first, second = {}, {}
 
     def get(kind):
         if kind not in first:
@@ -45,28 +43,15 @@ def build(kinds, translator=BEST, translator_dir=None):
             second["t"] = SecondStage(translator, path=translator_dir)
         return second["t"]
 
-    def get_mood():
-        if "m" not in mood:
-            from mood import Mood
-            mood["m"] = Mood(folder=MOOD_DIR) if (MOOD_DIR / "mood.pt").exists() else None
-        return mood["m"]
-
-    def feelings(lines):
-        m = get_mood()
-        if m is None:
-            return "(no mood head: run python src/mood.py train)"
-        return "\n".join(f"{p['sentiment']} {p['sentiment_scores'][p['sentiment']]:.0%} · "
-                         f"{p['emotion']} {p['emotion_scores'][p['emotion']]:.0%}" for p in m.predict(lines))
-
     def run(text, task_label, kind):
         lines = [l for l in (text or "").splitlines() if l.strip()][:MAX_LINES]
         if not lines:
-            return "", "", ""
+            return "", ""
         task = TASKS[task_label]
         if task == "en":
             script = get(kind).translate(lines, "ml")
-            return "\n".join(get_second().translate(script)), "\n".join(script), feelings(lines)
-        return "\n".join(get(kind).translate(lines, task)), "", feelings(lines)
+            return "\n".join(get_second().translate(script)), "\n".join(script)
+        return "\n".join(get(kind).translate(lines, task)), ""
 
     with gr.Blocks(title="Manglish translator") as demo:
         gr.Markdown("# Manglish translator\nClean up noisy romanised Malayalam, write it in Malayalam script, or "
@@ -74,14 +59,12 @@ def build(kinds, translator=BEST, translator_dir=None):
         with gr.Row():
             src = gr.Textbox(label="Manglish", lines=6, placeholder="njaaan naaale varummm")
             out = gr.Textbox(label="Output", lines=6)
-        with gr.Row():
-            script = gr.Textbox(label="Malayalam script used for the English (first step)", lines=3)
-            feel = gr.Textbox(label="Sentiment · emotion (Manglish-Tiny mood head), one per line", lines=3)
+        script = gr.Textbox(label="Malayalam script used for the English (first step)", lines=3)
         with gr.Row():
             task = gr.Radio(list(TASKS), value="Clean noisy Manglish", label="Task")
             kind = gr.Radio(kinds, value=kinds[0], label="First-stage model",
                             info="tiny: small, instant, best script scores. byt5: the large model, slower on CPU.")
-        gr.Button("Translate", variant="primary").click(run, [src, task, kind], [out, script, feel])
+        gr.Button("Translate", variant="primary").click(run, [src, task, kind], [out, script])
         gr.Examples(EXAMPLES, [src, task])
     return demo
 
