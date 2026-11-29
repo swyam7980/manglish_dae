@@ -19,6 +19,8 @@ from eval_en import boot, en_scores, sentence_chrf
 from noise import dialect_variants
 from translators import BEST, LICENCES, SYSTEMS, Translator
 
+ONLINE_LICENCE = {"google": "Google Cloud API (paid)", "azure": "Azure API (paid)"}  # eval_online.py
+
 SETS = ("in22_conv", "in22_gen")
 INPUTS = {"gold": "ml", "tiny_typed": "script_ours_tiny_en__roman", "tiny_noisy": "script_ours_tiny_en__noisy",
           "tiny_mixed": "script_ours_tiny_en__mixed", "byt5_typed": "script_ours_byt5_en__roman",
@@ -35,7 +37,7 @@ def short(tag):
 def write_markdown(s, path):
     lines = ["# Second-stage translators (BLEU / chrF, beam 5)", ""]
     for st in SETS:
-        names = [n for n in SYSTEMS if n in s.get(st, {})]
+        names = [n for n in (*SYSTEMS, *ONLINE_LICENCE) if n in s.get(st, {})]
         if not names:
             continue
         keys = list(INPUTS) + sorted({k for n in names for k in s[st][n]} - set(INPUTS))
@@ -43,7 +45,7 @@ def write_markdown(s, path):
                   "|" + "---|" * (len(keys) + 2)]
         for n in names:
             v = s[st][n]
-            lines.append(f"| {n} | {LICENCES[n]} | " + " | ".join(
+            lines.append(f"| {n} | {LICENCES.get(n) or ONLINE_LICENCE[n]} | " + " | ".join(
                 f"{v[i]['BLEU']:.1f} / {v[i]['chrF']:.1f}" if i in v else "-" for i in keys) + " |")
         lines.append("")
     if s.get("vs"):
@@ -120,7 +122,7 @@ def main(argv=None):
     if a.max_eval:
         return summary
     rng = np.random.default_rng(0)
-    summary["vs"] = []
+    summary["vs"] = [v for v in summary.get("vs", []) if v["a"] in ONLINE_LICENCE]  # kept from eval_online.py
     for st in SETS:
         saved = out / f"preds_mt_{st}.csv"
         if not saved.exists():

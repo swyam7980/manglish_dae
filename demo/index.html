@@ -39,6 +39,7 @@ label { display: block; font: 500 12px var(--sans); text-transform: uppercase; l
 textarea, output { width: 100%; min-height: 168px; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 16px/1.6 var(--mono); background: var(--bg); color: var(--fg); resize: vertical; }
 output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
 output.ml { font-family: var(--ml); font-size: 18px; }
+output.mood { min-height: 0; font-size: 14px; }
 .go { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 999px; font: 600 15px var(--sans); padding: 10px 22px; cursor: pointer; }
 .go:disabled { opacity: 0.5; cursor: progress; }
 .status { font: 13px var(--mono); color: var(--muted); min-height: 1.4em; }
@@ -68,7 +69,7 @@ output.ml { font-family: var(--ml); font-size: 18px; }
       <label for="model-files">Load the model from your PC</label>
       <input id="model-files" type="file" webkitdirectory multiple>
     </div>
-    <p class="note">Choose the model folder. It needs <code>encoder.int8.onnx</code>, <code>decoder.int8.onnx</code>, <code>vocab.json</code> and <code>config.json</code>; in the project they are in <code>outputs/ours_tiny_dialect/onnx</code>.</p>
+    <p class="note">Choose the model folder. It needs <code>encoder.int8.onnx</code>, <code>decoder.int8.onnx</code>, <code>vocab.json</code> and <code>config.json</code>; in the project they are in <code>outputs/ours_tiny_dialect/onnx</code>. If the folder also has <code>mood.int8.onnx</code> and <code>mood_config.json</code>, every line also gets a sentiment and an emotion.</p>
   </section>
 
   <section class="panel">
@@ -85,11 +86,12 @@ output.ml { font-family: var(--ml); font-size: 18px; }
 ente ammaye ariyooo</textarea></div>
       <div><label for="out">Output</label><output id="out" for="src" aria-live="polite"></output></div>
     </div>
+    <div id="mood-wrap" hidden><label for="mood">Sentiment · emotion, one per line</label><output id="mood" class="mood" for="src" aria-live="polite"></output></div>
     <div class="examples" id="examples" aria-label="Examples"></div>
     <div class="status" id="status"></div>
   </section>
 
-  <p class="note">Trained on the 18,548 sentences used to compare mBART-50, mT5 and ByT5, Dakshina's script pairs and the Malayalam side of about 212,000 Malayalam-English sentence pairs written in Manglish. It also learned casual spellings (kayichu for kazhichu, jan for njan, aan for aanu). It cleans noisy Manglish with 2.2% character error on 2,059 held-out sentences, better than the 580M-parameter Manglish-ByT5 (2.3%), and writes Malayalam script with 7.2% character error from typed, 9.7% from noisy and 7.3% from casually spelled input. English words typed into Manglish become the right Malayalam word 44% of the time.</p>
+  <p class="note">Trained on the 18,548 sentences used to compare mBART-50, mT5 and ByT5, Dakshina's script pairs and the Malayalam side of about 212,000 Malayalam-English sentence pairs written in Manglish. It also learned casual spellings (kayichu for kazhichu, jan for njan, aan for aanu). It cleans noisy Manglish with 2.2% character error on 2,059 held-out sentences, better than the 580M-parameter Manglish-ByT5 (2.3%), and writes Malayalam script with 7.2% character error from typed, 9.7% from noisy and 7.3% from casually spelled input. English words typed into Manglish become the right Malayalam word 44% of the time. The sentiment and emotion come from a 2 MB head on the same encoder, trained on Manglish YouTube comments and everyday sentences; it reaches 0.76 sentiment and 0.70 emotion macro-F1 on held-out everyday sentences, whose labels are machine-made.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
@@ -100,12 +102,13 @@ const EXAMPLES = { clean: ['njaaan naaale varummm', 'ente ammaye ariyooo', 'beac
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'vocab.json', 'config.json'];
 const GUARD_MIN_RATIO = 0.6;
 const $ = id => document.getElementById(id);
-let task = 'clean', enc, dec, vocab, cfg, index;
+const MOOD_FILES = ['mood.int8.onnx', 'mood_config.json'];
+let task = 'clean', enc, dec, vocab, cfg, index, mood, moodCfg;
 
 function status(msg, err = false) { $('status').textContent = msg; $('status').className = 'status' + (err ? ' err' : ''); }
 
-function encodeSrc(text) {
-  const ids = [vocab.task_tokens[task]];
+function encodeSrc(text, t = task) {
+  const ids = [vocab.task_tokens[t]];
   for (const ch of Array.from(text).slice(0, cfg.max_src - 1)) ids.push(index.get(ch) ?? vocab.unk);
   return ids;
 }
@@ -128,6 +131,13 @@ async function translateLine(text) {
   }
   return decode(ys.slice(1)).trim();
 }
+// mood head (src/mood.py): the encoder reads the whole line with the script task token, the head reads its memory
+async function feeling(text) {
+  const { memory } = await enc.run({ src: tensor(encodeSrc(text.replace(/\s+/g, ' '), moodCfg.task)) });
+  const r = await mood.run({ memory });
+  const top = (probs, names) => { let b = 0; probs.forEach((v, i) => { if (v > probs[b]) b = i; }); return `${names[b]} ${Math.round(probs[b] * 100)}%`; };
+  return `${top(Array.from(r.sentiment.data), moodCfg.sentiments)} · ${top(Array.from(r.emotion.data), moodCfg.emotions)}`;
+}
 // same rules as generation.py: collapse 3+ repeated letters; replace outputs far shorter than the input
 const collapseRuns = t => t.replace(/(\p{L})\1{2,}/gu, '$1$1');
 function guard(pred, noisy) {
@@ -139,7 +149,7 @@ async function run() {
   const lines = $('src').value.split('\n').map(l => l.trim().toLowerCase()).filter(Boolean).slice(0, 50);
   if (!lines.length) return;
   $('go').disabled = true; status('Translating…');
-  const t0 = performance.now(), out = [];
+  const t0 = performance.now(), out = [], feel = [];
   try {
     for (const l of lines) {
       if (task === 'ml') {  // trained without end punctuation: take it off, write the script, put it back
@@ -152,6 +162,7 @@ async function run() {
         out.push(guard(p, l));
       }
       $('out').textContent = out.join('\n');
+      if (mood) { feel.push(await feeling(l)); $('mood').textContent = feel.join('\n'); }
     }
     status(`${lines.length} line${lines.length > 1 ? 's' : ''} in ${((performance.now() - t0) / 1000).toFixed(2)} s, on this device`);
   } catch (e) { status('Error: ' + e.message, true); }
@@ -180,9 +191,14 @@ async function loadModel(fileList) {
     index = new Map(vocab.chars.map((c, i) => [c, i + vocab.n_special]));
     const session = async n => ort.InferenceSession.create(new Uint8Array(await files.get(n).arrayBuffer()));
     [enc, dec] = await Promise.all([session('encoder.int8.onnx'), session('decoder.int8.onnx')]);
+    if (MOOD_FILES.every(n => files.has(n))) {
+      moodCfg = JSON.parse(await files.get('mood_config.json').text());
+      mood = await session('mood.int8.onnx');
+      $('mood-wrap').hidden = false;
+    }
     $('go').disabled = false; $('go').textContent = 'Translate';
     $('loader').hidden = true;
-    status('Model ready.');
+    status(mood ? 'Model ready, with sentiment and emotion.' : 'Model ready.');
     run();
   } catch (e) { enc = null; status('Could not load the model: ' + e.message, true); $('go').textContent = 'Load the model first'; }
 }

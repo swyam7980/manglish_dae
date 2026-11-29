@@ -10,3 +10,6 @@ results/smoke/
 *.log
 report/fragment.html
 results/*/preds_*_greedy.csv
+
+# API keys for online translators (src/online_mt.py)
+secrets.env
