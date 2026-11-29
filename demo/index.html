@@ -99,6 +99,30 @@ const EXAMPLES = { clean: ['njaaan naaale varummm', 'ente ammaye ariyooo', 'beac
                    ml: ['njan tomorrow varum', 'ente veedu', 'kerala sarkkar'] };
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'vocab.json', 'config.json'];
 const GUARD_MIN_RATIO = 0.6;
+// digits used as sounds (same rules as src/numspeak.py): gaya3 -> gayathri, 2day -> today; plain numbers stay digits
+const CHAT = {'2day': 'today', '2dy': 'today', '2moro': 'tomorrow', '2morow': 'tomorrow', '2morrow': 'tomorrow',
+  '2mrw': 'tomorrow', '2mro': 'tomorrow', '2nite': 'tonight', '2nyt': 'tonight', '2night': 'tonight',
+  '2gether': 'together', 'b4': 'before', '4ever': 'forever', '4get': 'forget', '4got': 'forgot', '4u': 'for you',
+  '2u': 'to you', 'gr8': 'great', 'l8': 'late', 'l8r': 'later', 'w8': 'wait', 'w8ing': 'waiting', 'm8': 'mate',
+  'h8': 'hate', 'd8': 'date', 'str8': 'straight', 'n8': 'night', 'f9': 'fine', '1ce': 'once', 'any1': 'anyone',
+  'some1': 'someone', 'every1': 'everyone', 'no1': 'no one', 'sum1': 'someone', 'ne1': 'anyone'};
+const SOUND = {'3': 'thri', '2': 'to', '4': 'for', '8': 'ate', '1': 'one', '9': 'ine'};
+const UNIT = /^\d+(st|nd|rd|th|am|pm|k|g|kg|km|m|cm|mm|ml|l|rs|mb|gb|tb|kb|x|s|hrs?|mins?|secs?|lakhs?|cr|crores?|p|fps|hz|v|w|d)$|^(rs|inr|no|ph)\.?\d+$/;
+function speakWord(w) {
+  const low = w.toLowerCase();
+  if (!/\d/.test(low) || !/[a-z]/.test(low) || UNIT.test(low)) return w;
+  if (CHAT[low]) return CHAT[low];
+  const letters = low.replace(/\d/g, '');
+  if (/\d\d/.test(low) || letters.length <= 2) return w;
+  let out = '';
+  for (let i = 0; i < low.length; i++) {
+    const ch = low[i];
+    if (!SOUND[ch]) { out += ch; continue; }
+    out += (ch === '3' && i > 0 && /[a-z]/.test(low[i - 1]) && !/[aeiou]/.test(low[i - 1])) ? 'ithri' : SOUND[ch];
+  }
+  return out;
+}
+const speakNumbers = t => t.replace(/[A-Za-z0-9_]+/g, speakWord);
 const $ = id => document.getElementById(id);
 let task = 'clean', enc, dec, vocab, cfg, index;
 
@@ -136,7 +160,7 @@ function guard(pred, noisy) {
 }
 
 async function run() {
-  const lines = $('src').value.split('\n').map(l => l.trim().toLowerCase()).filter(Boolean).slice(0, 50);
+  const lines = $('src').value.split('\n').map(l => speakNumbers(l.trim().toLowerCase())).filter(Boolean).slice(0, 50);
   if (!lines.length) return;
   $('go').disabled = true; status('Translating…');
   const t0 = performance.now(), out = [];

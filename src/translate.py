@@ -20,6 +20,7 @@ import torch
 from config import OUT_DIR
 from generation import length_guard
 from memory import run_with_backoff
+from numspeak import speak_numbers
 from tiny_model import load_tiny, pad_batch
 
 TASKS = ("clean", "ml", "en")
@@ -42,8 +43,8 @@ def split_end(text):
 class Translator:
     """One loaded model. translate(texts, task) -> list of outputs, in input order."""
 
-    def __init__(self, kind="byt5", model_dir=None, device=None, beams=1, guard=True):
-        self.kind, self.beams, self.guard = kind, beams, guard
+    def __init__(self, kind="byt5", model_dir=None, device=None, beams=1, guard=True, speak=True):
+        self.kind, self.beams, self.guard, self.speak = kind, beams, guard, speak
         self.dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
         folder = Path(model_dir or DEFAULT_DIRS[kind])
         if kind == "byt5":
@@ -86,6 +87,8 @@ class Translator:
         if task not in self.tasks:
             raise ValueError(f"this model does the tasks {self.tasks}, not {task!r}")
         texts = [t.strip().lower() for t in texts]
+        if getattr(self, "speak", True):  # "gaya3" -> "gayathri", "2day" -> "today"; plain numbers stay digits (numspeak.py)
+            texts = [speak_numbers(t) for t in texts]
         ends = [""] * len(texts)
         if task == "ml":  # trained without end punctuation: take it off, write the script, put it back
             texts, ends = map(list, zip(*map(split_end, texts))) if texts else ([], [])
@@ -118,13 +121,14 @@ def main(argv=None):
     ap.add_argument("--beams", type=int, default=1)
     ap.add_argument("--device", choices=["cuda", "cpu"])
     ap.add_argument("--no-guard", action="store_true", help="turn off the length guard for the clean task")
+    ap.add_argument("--no-speak", action="store_true", help="leave digits inside words (gaya3, 2day) as they are")
     a = ap.parse_args(argv)
     texts = list(a.text)
     if a.file:
         texts += [l.rstrip("\n") for l in open(a.file, encoding="utf-8") if l.strip()]
     if not texts:
         ap.error("give sentences as arguments or with --file")
-    tr = Translator(a.model, a.model_dir, a.device, a.beams, not a.no_guard)
+    tr = Translator(a.model, a.model_dir, a.device, a.beams, not a.no_guard, not a.no_speak)
     preds = tr.translate(texts, a.task)
     if a.out:
         Path(a.out).write_text("\n".join(preds) + "\n", encoding="utf-8")
