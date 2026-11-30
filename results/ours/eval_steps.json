@@ -1,0 +1,13 @@
+{
+ "note": "Evaluation steps after October that were timed by the job logs (minutes, from start to end of each step). Earlier English and translator evaluations, Sarvam-Translate and the Azure run were not timed, so the total is a lower bound.",
+ "steps": [
+  {"name": "Script, cleaning and robustness tests of the casual-spellings and film-dialogue Tiny", "minutes": 23},
+  {"name": "IN22 through IndicTrans2 1B from the film-dialogue Tiny (4 inputs, 2 sets)", "minutes": 51},
+  {"name": "LaBSE similarity for the subtitle pairs", "minutes": 6},
+  {"name": "Translator fine-tuning data: the script model over 137,169 Manglish sentences", "minutes": 109},
+  {"name": "IN22 through fine-tuned translator 1", "minutes": 61},
+  {"name": "IN22 through fine-tuned translator 2, and the bootstrap comparisons", "minutes": 99},
+  {"name": "IN22 through fine-tuned translator 3", "minutes": 96},
+  {"name": "Sentiment of the English on 1,040 DravidianCodeMix comments", "minutes": 43}
+ ]
+}

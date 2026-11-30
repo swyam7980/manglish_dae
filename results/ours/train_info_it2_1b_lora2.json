@@ -1,0 +1,31 @@
+{
+ "base": "ai4bharat/indictrans2-indic-en-1B",
+ "kinds": [
+  "replay_script",
+  "replay_real"
+ ],
+ "real_share": 0.33,
+ "targets": [
+  "q_proj",
+  "k_proj",
+  "v_proj",
+  "out_proj",
+  "fc1",
+  "fc2"
+ ],
+ "r": 16,
+ "alpha": 32,
+ "dropout": 0.05,
+ "lr": 0.0001,
+ "batch": 8,
+ "accum": 4,
+ "epochs": 1,
+ "steps": 2364,
+ "train_rows": 75646,
+ "dev_rows": 401,
+ "trainable_params": 17694720,
+ "dev_loss_before": 2.1483,
+ "best_dev_loss": 1.0956,
+ "minutes": 81.1,
+ "peak_gpu_gb": 2.7
+}

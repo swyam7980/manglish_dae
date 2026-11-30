@@ -1,0 +1,26 @@
+{
+ "base": "ai4bharat/indictrans2-indic-en-1B",
+ "targets": [
+  "q_proj",
+  "k_proj",
+  "v_proj",
+  "out_proj",
+  "fc1",
+  "fc2"
+ ],
+ "r": 16,
+ "alpha": 32,
+ "dropout": 0.05,
+ "lr": 0.0002,
+ "batch": 8,
+ "accum": 4,
+ "epochs": 1,
+ "steps": 8332,
+ "train_rows": 266598,
+ "dev_rows": 960,
+ "trainable_params": 17694720,
+ "dev_loss_before": 2.8666,
+ "best_dev_loss": 1.0978,
+ "minutes": 288.8,
+ "peak_gpu_gb": 2.71
+}

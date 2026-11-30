@@ -357,27 +357,34 @@ what is lost between real Malayalam (40.2) and Manglish (23.5) is lost in our sc
 
 Two other ways to a better Malayalam → English step were tried after the script step improved.
 
-**Sarvam-Translate** (`src/sarvam_mt.py`, Gemma 3 4B, 4-bit on our 8 GB GPU) was worse than IndicTrans2 1B on the
+**Sarvam-Translate** (`src/sarvam_mt.py`, Gemma 3 4B, 4-bit on our 6 GB GPU) was worse than IndicTrans2 1B on the
 first IN22 sentences we scored (BLEU from real Malayalam: conversation 25.0 against 32.0, general 27.8 against 40.9),
 and added sentences that were not in the input, so it was not run in full.
 
-**LoRA on IndicTrans2 1B** (`src/lora_mt.py`, written without `peft`, which needs a newer `transformers`). The training
-pairs are the OpenSubtitles lines above whose LaBSE similarity (`src/labse_filter.py`, sentence-transformers/LaBSE,
-Apache-2.0) is at least 0.75, 77,169 pairs, each given twice: with the real Malayalam and with the Malayalam our script
-model writes from its Manglish, so the translator learns to read our script's mistakes. 60,000 earlier pairs are mixed
-back in so it does not forget formal text (273,338 rows). r 16, alpha 32 on attention and feed-forward (17.7M trainable
-parameters), one epoch, LR 2e-4, about 80 minutes; the adapter is merged into `outputs/it2_1b_lora3_fp16`.
+**LoRA on IndicTrans2 1B** (`src/lora_mt.py`, written without `peft`, which needs a newer `transformers`): r 16,
+alpha 32 on attention and feed-forward (17.7M trainable parameters), one epoch, base weights frozen in bf16, adapter
+merged into a 16-bit copy. `lora_mt.py data` builds rows of two kinds, each once from the real Malayalam and once from
+the Malayalam our script model writes from its Manglish (so the translator learns to read our script's mistakes):
+film dialogue (the OpenSubtitles pairs above with LaBSE similarity at least 0.75, `src/labse_filter.py`,
+sentence-transformers/LaBSE, Apache-2.0; 77,169 pairs) and 60,000 of the formal BPCC / PMIndia / Wikimedia pairs.
+
+| Run | Training rows | LR | Minutes | Conversation, real Malayalam (BLEU) |
+|---|---|---|---|---|
+| 1 | all 266,598 (film dialogue and formal, both ways) | 2e-4 | 289 | 27.3 |
+| 2 | 75,646 formal: our script's Malayalam for about 56,900 pairs, real Malayalam for a third of them | 1e-4 | 81 | 28.2 |
+| 3 (`it2_1b_lora3`) | as run 2, English targets tokenised | 1e-4 | 81 | **31.7** |
 
 ```bash
 python labse_filter.py && python lora_mt.py data --tiny ours_tiny_subs
-python lora_mt.py train --tag it2_1b_lora3 && python lora_mt.py merge --tag it2_1b_lora3
+python lora_mt.py train --tag it2_1b_lora3 --kinds replay_script replay_real --real-share 0.33 --lr 1e-4
+python lora_mt.py merge --tag it2_1b_lora3
 python eval_translators.py --systems it2_1b_lora3 --first ours_tiny_subs
 ```
 
-The first two runs gave worse English (conversation from real Malayalam 27.3 and 28.2 against 31.2) because the English
-targets went in untokenised: IndicTrans2 was trained on Moses-tokenised English, so "word," became an unknown token and
-the model learned to drop punctuation. Tokenising the targets the same way fixed it (dev loss before training 2.15 →
-1.30), and the third run is level with or slightly better than the original:
+The first two runs gave worse English than the untouched model (31.2) because the English targets went in
+untokenised: IndicTrans2 was trained on Moses-tokenised English, so "word," became an unknown token and the model
+learned to drop punctuation. Tokenising the targets the same way fixed it (dev loss before training 2.15 → 1.30,
+after 1.05). The third run is level with or slightly better than the original:
 
 | IN22 set, input (BLEU / chrF) | IndicTrans2 1B | + our LoRA | difference, sentence chrF (95% CI) |
 |---|---|---|---|
@@ -390,8 +397,10 @@ the model learned to drop punctuation. Tokenising the targets the same way fixed
 
 The app and `pipeline.py` use the fine-tune when `outputs/it2_1b_lora3_fp16` is on the PC, and IndicTrans2 1B
 otherwise (`--translator it2_1b` chooses the original); evaluations still compare against IndicTrans2 1B. The gain is
-small because IndicTrans2 already learned from millions of pairs and IN22 is not film dialogue; most of what
-conversation loses is still in the script step and in slang neither model knows.
+largest where it was trained to help, reading our script on formal text (+1.6 BLEU), and small elsewhere: IndicTrans2
+already learned from millions of pairs, and the fine-tune saw no conversation. Training on the film dialogue with the
+fixed tokenisation (run 1's data) has not been tried yet; most of what conversation loses is still in the script step
+and in slang neither model knows.
 
 ### Free hosting
 

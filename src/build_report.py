@@ -149,6 +149,11 @@ BODY = r"""<script>try { const t = localStorage.getItem("manglish-theme"); if (t
       <div class="panel"><h3>English words typed into Manglish, script task (807 IN22 sentences)</h3><table id="oursmix"></table><p class="note" id="oursmix-note"></p></div>
     </div>
     <div class="panel" id="oursmt-panel" hidden><h3>Choosing the translator: Manglish to English in two steps, IN22 (BLEU / chrF, beam 5)</h3><table id="oursmt"></table><p class="note" id="oursmt-note"></p></div>
+    <div class="panel" id="ourspipe-panel" hidden><h3>The pipeline today: Manglish to English through IndicTrans2, IN22 (BLEU from typed / noisy / casual Manglish)</h3><table id="ourspipe"></table><p class="note" id="ourspipe-note"></p></div>
+    <div class="cols2">
+      <div class="panel" id="ourslora-panel" hidden><h3>IndicTrans2 1B fine-tuned to read our script (BLEU / chrF)</h3><table id="ourslora"></table><p class="note" id="ourslora-note"></p></div>
+      <div class="panel" id="ourssent-panel" hidden><h3>Sentiment of the English, 953 human-labelled Manglish comments</h3><table id="ourssent"></table><p class="note" id="ourssent-note"></p></div>
+    </div>
     <div class="panel"><h3>How they were trained</h3><table id="ourstrain"></table></div>
   </section>
 
@@ -238,6 +243,8 @@ BODY = r"""<script>try { const t = localStorage.getItem("manglish-theme"); if (t
     <div class="stack">
       <div class="panel"><table id="runtab"></table></div>
       <div class="panel"><h3>Evaluation and studies</h3><table id="steptab"></table></div>
+      <div class="panel" id="ourscomp-panel" hidden><h3>Our own models and the translator fine-tunes</h3><table id="ourscomp"></table></div>
+      <div class="panel" id="oursstep-panel" hidden><h3>Their evaluations (timed steps only)</h3><table id="oursstep"></table><p class="note" id="oursstep-note"></p></div>
     </div>
   </section>
 
@@ -269,7 +276,9 @@ const CN = {mbart: 'mBART-50', byt5: 'ByT5-base', 'mt5_lr1e-3': 'mT5, LR 1e-3', 
   copy_input: 'copy the input', rule_collapse_runs: 'rule-based cleaner', ours_byt5: 'Manglish-ByT5 (ours)',
   ours_tiny: 'Manglish-Tiny (ours)', rule_transliteration: 'rule-based transliterator',
   ours_byt5_en: 'Manglish-ByT5 + English (ours)', ours_tiny_en: 'Manglish-Tiny + English (ours)',
-  ours_tiny_script: 'Manglish-Tiny, script-focused (ours)', ours_tiny_dialect: 'Manglish-Tiny, + dialect spellings (ours)'};
+  ours_tiny_script: 'Manglish-Tiny, script-focused (ours)', ours_tiny_dialect: 'Manglish-Tiny, + dialect spellings (ours)',
+  ours_tiny_subs: 'Manglish-Tiny, + film dialogue (ours, default)', it2_1b_lora: 'IndicTrans2 1B fine-tune 1',
+  it2_1b_lora2: 'IndicTrans2 1B fine-tune 2', it2_1b_lora3: 'IndicTrans2 1B fine-tune 3 (default translator)'};
 const NEURAL = ['mbart', 'byt5', 'mt5_lr1e-3', 'mt5', 'mbart_plusall', 'byt5_plusall', 'mt5_lr1e-3_plusall', 'mt5_plusall'];
 const SRC_NAME = {ALL: 'All sources', sellai_manglish: 'SeLLaI Manglish', 'sellai_mixed-code': 'SeLLaI Mixed-Code', dakshina_ml: 'Dakshina'};
 const short = k => SHORT[k] || k;
@@ -300,8 +309,9 @@ function renderTiles() {
     t.push(['Held-out test sentences', X.data.test_total.toLocaleString(), 'a tenth of each source, never used for training', 'var(--fg)']);
   }
   if (X.runs) {
-    const h = (X.runs.training_minutes + X.runs.step_minutes) / 60;
-    t.push(['GPU time', fmt(h, 1) + ' h', `${X.runs.runs.length} training runs plus evaluation, on ${X.runs.hardware.split(',')[0].replace('NVIDIA GeForce ', '')}`, 'var(--fg)']);
+    const o = oursMinutes();
+    const h = (X.runs.training_minutes + X.runs.step_minutes + o.train + o.steps) / 60;
+    t.push(['GPU time', fmt(h, 0) + ' h', `at least: ${X.runs.runs.length + o.runs} training runs plus timed evaluations, on one ${X.runs.hardware.split(',')[0].replace('NVIDIA GeForce ', '')}`, 'var(--fg)']);
   }
   el('tiles').innerHTML = t.map(([k, n, c, col]) => `<div class="tile" style="--tile:${col}"><div class="k">${k}</div><div class="n">${n}</div><div class="c">${c}</div></div>`).join('');
 }
@@ -575,10 +585,42 @@ function renderCompute() {
   s += `<tr class="total"><td>All evaluation and studies</td><td class="num">${fmt(R.step_minutes, 1)}</td></tr>`;
   el('steptab').innerHTML = s + '</tbody>';
   const gpu = R.hardware.split(',')[0].replace('NVIDIA GeForce ', ''), gb = Math.round(parseInt(R.hardware.split(',')[1], 10) / 1024);
-  el('compute-sub').textContent = `Everything ran on one ${gpu} with ${gb} GB of memory: ${fmt(R.training_minutes / 60, 1)} hours of training in ${R.runs.length} runs and ${fmt(R.step_minutes / 60, 1)} hours of evaluation and studies, ${fmt((R.training_minutes + R.step_minutes) / 60, 1)} hours in all. Runs on the larger data take 3,480 steps instead of 552, and use the largest micro-batch that fits in memory; the effective batch is 16 in every run.`;
+  const o = oursMinutes();
+  const all = R.training_minutes + R.step_minutes + o.train + o.steps;
+  el('compute-sub').textContent = `Everything ran on one ${gpu} with ${gb} GB of memory. The model comparison took ${fmt(R.training_minutes / 60, 1)} hours of training in ${R.runs.length} runs and ${fmt(R.step_minutes / 60, 1)} hours of evaluation and studies. Our own models and the translator fine-tunes then took ${fmt(o.train / 60, 1)} hours of training in ${o.runs} runs and at least ${fmt(o.steps / 60, 1)} hours of timed evaluation: at least ${fmt(all / 60, 1)} GPU hours in all. Comparison runs on the larger data take 3,480 steps instead of 552 and use the largest micro-batch that fits in memory; the effective batch is 16 in every comparison run.`;
+  const T = oursTrain();
+  if (T.length) {
+    el('ourscomp-panel').hidden = false;
+    let c = '<thead><tr><th>Model</th><th>What it learned</th><th>Training rows</th><th>Steps</th><th>Minutes</th><th>Peak GPU GB</th></tr></thead><tbody>';
+    T.forEach(([k, i]) => {
+      const lora = k.indexOf('it2_') === 0;
+      const what = lora ? (i.kinds ? 'formal pairs, mostly as our script writes them' : 'film dialogue and formal pairs') + (k === 'it2_1b_lora3' ? ', English targets tokenised' : ', targets untokenised (bug)')
+        : (k.indexOf('_en') > 0 ? 'cleaning, script and English' : (k === 'ours_byt5' || k === 'ours_tiny') ? 'cleaning and script' : 'cleaning and script, continued');
+      const rows = lora ? i.train_rows : (i.examples ? Math.round(i.examples / i.epochs) : (i.clean_rows + i.ml_rows + (i.en_rows || 0) + (i.mlx_rows || 0)));
+      c += `<tr><td>${dot(k)}${cname(k)}</td><td class="tl wrap-ok">${what}</td><td class="num">${rows ? rows.toLocaleString() : '-'}</td><td class="num">${i.steps.toLocaleString()}</td><td class="num">${fmt(i.minutes, 1)}</td><td class="num">${i.peak_gpu_gb === null || i.peak_gpu_gb === undefined ? '-' : fmt(i.peak_gpu_gb)}</td></tr>`;
+    });
+    c += `<tr class="total"><td>All</td><td></td><td></td><td></td><td class="num">${fmt(o.train, 1)}</td><td></td></tr>`;
+    el('ourscomp').innerHTML = c + '</tbody>';
+  }
+  if (X.eval_steps) {
+    el('oursstep-panel').hidden = false;
+    let s2 = '<thead><tr><th>Step</th><th>Minutes</th></tr></thead><tbody>';
+    X.eval_steps.steps.forEach(x => { s2 += `<tr><td>${x.name}</td><td class="num">${fmt(x.minutes, 0)}</td></tr>`; });
+    s2 += `<tr class="total"><td>All timed steps</td><td class="num">${fmt(o.steps, 0)}</td></tr>`;
+    el('oursstep').innerHTML = s2 + '</tbody>';
+    el('oursstep-note').textContent = X.eval_steps.note;
+  }
 }
 
-const OURS = ['ours_byt5', 'ours_tiny', 'ours_byt5_en', 'ours_tiny_en', 'ours_tiny_script', 'ours_tiny_dialect'];
+const OURS = ['ours_byt5', 'ours_tiny', 'ours_byt5_en', 'ours_tiny_en', 'ours_tiny_script', 'ours_tiny_dialect', 'ours_tiny_subs'];
+const OURS_TRAIN = ['ours_byt5', 'ours_tiny', 'ours_byt5_en', 'ours_tiny_en', 'ours_tiny_script', 'ours_tiny_dialect', 'ours_tiny_subs',
+  'it2_1b_lora', 'it2_1b_lora2', 'it2_1b_lora3'];
+const oursTrain = () => OURS_TRAIN.map(k => [k, X['train_' + k]]).filter(([, i]) => i);
+const oursMinutes = () => {
+  const t = oursTrain().reduce((a, [, i]) => a + i.minutes, 0);
+  const s = X.eval_steps ? X.eval_steps.steps.reduce((a, x) => a + x.minutes, 0) : 0;
+  return {train: t, steps: s, runs: oursTrain().length};
+};
 function renderOurs() {
   const O = X.ours; if (!O || !O.combined) return;
   el('ours').hidden = false;
@@ -660,9 +702,55 @@ function renderOurs() {
     el('oursmt').innerHTML = m + '</tbody>';
     el('oursmt-note').innerHTML = C.oursMtNote || '';
   }
+  if (M && M.in22_conv && M.in22_conv.it2_1b) {
+    el('ourspipe-panel').hidden = false;
+    const PIPE = [['it2_1b', 'tiny', 'Manglish-Tiny + English, the first two-step pipeline (no splitting)'],
+      ['it2_1b', 'tiny_script', 'Script-focused Tiny (no splitting)'],
+      ['it2_1b', 'tiny_dialect', '+ casual spellings, long lines in pieces'],
+      ['it2_1b', 'tiny_subs', '+ film dialogue (default first step)'],
+      ['it2_1b_lora3', 'tiny_subs', '+ fine-tuned IndicTrans2 (default translator)']];
+    const b = (v, k) => v && v[k] ? fmt(v[k].BLEU, 1) : '-';
+    const trip = (v, p) => `${b(v, p + '_typed')} / ${b(v, p + '_noisy')} / ${b(v, p + '_dialect')}`;
+    let p = '<thead><tr><th>First step, then translator</th><th>Conversation (1,503)</th><th>General (1,024)</th></tr></thead><tbody>';
+    PIPE.filter(([t]) => M.in22_conv[t]).forEach(([t, k, label], i) => {
+      const cells = ['in22_conv', 'in22_gen'].map(st => trip(M[st][t], k));
+      const bold = i === PIPE.length - 1;
+      p += `<tr><td>${label}</td>` + cells.map(c => `<td class="num">${bold ? '<strong>' + c + '</strong>' : c}</td>`).join('') + '</tr>';
+    });
+    p += `<tr class="total"><td>Real Malayalam, IndicTrans2 1B / fine-tuned (ceiling)</td>` + ['in22_conv', 'in22_gen'].map(st =>
+      `<td class="num">${b(M[st].it2_1b, 'gold')} / ${b(M[st].it2_1b_lora3, 'gold')}</td>`).join('') + '</tr>';
+    el('ourspipe').innerHTML = p + '</tbody>';
+    el('ourspipe-note').innerHTML = C.oursPipeNote || '';
+    if (M.in22_conv.it2_1b_lora3) {
+      el('ourslora-panel').hidden = false;
+      const ROWS = [['in22_conv', 'gold', 'Conversation, real Malayalam'], ['in22_conv', 'tiny_subs_typed', 'Conversation, from our script'],
+        ['in22_gen', 'gold', 'General, real Malayalam'], ['in22_gen', 'tiny_subs_typed', 'General, from our script']];
+      const bc = v => v ? `${fmt(v.BLEU, 1)} / ${fmt(v.chrF, 1)}` : '-';
+      const vs = (st, k) => (M.vs || []).find(v => v.set === st && v.input === k && v.a === 'it2_1b' && v.b === 'it2_1b_lora3');
+      let l = '<thead><tr><th>IN22 set, input</th><th>IndicTrans2 1B</th><th>Fine-tune 3</th><th>Fine-tune minus original, sentence chrF (95% CI)</th></tr></thead><tbody>';
+      ROWS.forEach(([st, k, label]) => {
+        const v = vs(st, k);
+        const d = v ? `${fmt(-v.mean, 1)} <span class="sd">(${fmt(-v.hi, 1)} to ${fmt(-v.lo, 1)})</span>` : '-';
+        l += `<tr><td>${label}</td><td class="num">${bc(M[st].it2_1b[k])}</td><td class="num">${bc(M[st].it2_1b_lora3[k])}</td><td class="num">${d}</td></tr>`;
+      });
+      el('ourslora').innerHTML = l + '</tbody>';
+      el('ourslora-note').innerHTML = C.oursLoraNote || '';
+    }
+  }
+  const S = X.ours_sent;
+  if (S && S.three_way) {
+    el('ourssent-panel').hidden = false;
+    const row = (name, r) => `<tr><td>${name}</td><td class="num">${fmt(r.accuracy, 3)}</td><td class="num">${fmt(r.macro_f1, 3)}</td>` +
+      ['negative', 'neutral', 'positive'].map(c => `<td class="num">${fmt(r.per_class[c].f1, 2)}</td>`).join('') + '</tr>';
+    const pc = S.three_way.per_class;
+    let s = `<thead><tr><th></th><th>Accuracy</th><th>Macro-F1</th><th>F1 negative (${pc.negative.support})</th><th>F1 neutral (${pc.neutral.support})</th><th>F1 positive (${pc.positive.support})</th></tr></thead><tbody>`;
+    s += row('Twitter-RoBERTa on our English', S.three_way) + row('Always positive', S.majority_class);
+    el('ourssent').innerHTML = s + '</tbody>';
+    el('ourssent-note').innerHTML = C.oursSentNote || '';
+  }
   const T = [['ours_byt5', X.ours_train_byt5], ['ours_tiny', X.ours_train_tiny], ['ours_byt5_en', X.ours_train_byt5_en],
     ['ours_tiny_en', X.ours_train_tiny_en], ['ours_tiny_script', X.ours_train_tiny_script],
-    ['ours_tiny_dialect', X.ours_train_tiny_dialect]].filter(([, i]) => i);
+    ['ours_tiny_dialect', X.ours_train_tiny_dialect], ['ours_tiny_subs', X.train_ours_tiny_subs]].filter(([, i]) => i);
   let tr = '<thead><tr><th>Model</th><th>Parameters</th><th>Trained</th><th>Examples seen</th><th>Minutes</th><th>Peak GPU GB</th></tr></thead><tbody>';
   T.forEach(([k, i]) => {
     const big = k.indexOf('ours_byt5') === 0;
@@ -711,7 +799,11 @@ EXTRA_FILES = (("combined", "combined_all/combined_summary.json"), ("robustness"
                ("ours_train_tiny_en", "ours/train_info_ours_tiny_en.json"),
                ("ours_train_tiny_script", "ours/train_info_ours_tiny_script.json"),
                ("ours_train_tiny_dialect", "ours/train_info_ours_tiny_dialect.json"), ("ours_en", "ours_en/en_summary.json"),
-               ("ours_mt", "ours_en/translators.json"))
+               ("ours_mt", "ours_en/translators.json"), ("ours_sent", "ours_en/sentiment.json"),
+               ("eval_steps", "ours/eval_steps.json"),
+               *((f"train_{k}", f"ours/train_info_{k}.json") for k in (
+                   "ours_byt5", "ours_tiny", "ours_byt5_en", "ours_tiny_en", "ours_tiny_script", "ours_tiny_dialect",
+                   "ours_tiny_subs", "it2_1b_lora", "it2_1b_lora2", "it2_1b_lora3")))
 
 
 def main(argv=None):
