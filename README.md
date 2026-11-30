@@ -16,6 +16,26 @@ python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_
 
 Put the SeLLaI file in `data/raw/` (see `data/README.md`).
 
+## Run on another Windows PC
+
+1. Clone the repository, then copy these folders from the PC that trained the models into the same places (they are
+   git-ignored because of their size):
+
+   | Folder | Size | Needed for |
+   |---|---|---|
+   | `outputs/ours_tiny_subs/` (model.pt, config.json, vocab.json, onnx/) | 183 MB | everything: cleaning, script, English; `onnx/` for the browser demo |
+   | `outputs/it2_1b_lora3_fp16/` | 2 GB | English with our fine-tuned translator (self-contained, no Hugging Face access needed) |
+   | `outputs/ours_byt5_en/model/` | 1.1 GB | optional: the large first-stage model in the app |
+
+   Nothing else is needed to run the app: no data, no `secrets.env` (only the Azure/Google comparison uses it).
+   Without `it2_1b_lora3_fp16`, the app falls back to IndicTrans2 1B, which is gated on Hugging Face (setup.bat explains).
+2. Double-click `setup.bat` once (Python 3.10 to 3.12 and internet needed for this run). It makes `.venv`, installs
+   PyTorch (CUDA build if an NVIDIA GPU is found, otherwise CPU), the project packages and the translator's packages in
+   `.deps_mt`, checks the model folders, downloads the two public sentiment models (about 1 GB) and translates a test line
+   with Hugging Face offline.
+3. Double-click `run_app.bat` and open http://127.0.0.1:7860. It runs with `HF_HUB_OFFLINE=1` and Gradio's analytics
+   off, so nothing leaves the PC. `run_app.bat --models tiny` skips the large model.
+
 ## Run, phase by phase (inside `src/`)
 
 | Phase | Command | What to check |
@@ -368,9 +388,10 @@ the model learned to drop punctuation. Tokenising the targets the same way fixed
 | General, from our script (typed) | 33.0 / 62.1 | 34.6 / 62.7 | +0.6 (+0.2 to +1.0) |
 | General, from our script (noisy / mixed / casual) | 29.3 / 32.2 / 32.3 BLEU | 30.3 / 33.0 / 34.2 BLEU | |
 
-The gain is small and the merged model is 2 GB that a fresh copy of the project does not have, so IndicTrans2 1B stays
-the default; `python app.py --translator it2_1b_lora3` (or `pipeline.py --translator it2_1b_lora3`) uses the
-fine-tune. Most of what conversation loses is still in the script step and in slang neither model knows.
+The app and `pipeline.py` use the fine-tune when `outputs/it2_1b_lora3_fp16` is on the PC, and IndicTrans2 1B
+otherwise (`--translator it2_1b` chooses the original); evaluations still compare against IndicTrans2 1B. The gain is
+small because IndicTrans2 already learned from millions of pairs and IN22 is not film dialogue; most of what
+conversation loses is still in the script step and in slang neither model knows.
 
 ### Free hosting
 

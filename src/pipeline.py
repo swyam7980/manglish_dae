@@ -12,11 +12,12 @@ from pathlib import Path
 
 import deps_mt  # noqa: F401  (must come before transformers)
 from translate import Translator as FirstStage
-from translators import BEST, Translator as SecondStage
+from translators import Translator as SecondStage, default_translator
 
 
 class EnglishPipeline:
-    def __init__(self, first="tiny", first_dir=None, translator=BEST, translator_dir=None, device=None, beams=5):
+    def __init__(self, first="tiny", first_dir=None, translator=None, translator_dir=None, device=None, beams=5):
+        translator = translator or default_translator()
         self.first = FirstStage(first, first_dir, device=device, guard=False)
         self.second = SecondStage(translator, device=device, beams=beams, path=translator_dir)
 
@@ -33,7 +34,7 @@ def main(argv=None):
     ap.add_argument("--out")
     ap.add_argument("--first", choices=["tiny", "byt5"], default="tiny")
     ap.add_argument("--first-dir")
-    ap.add_argument("--translator", default=BEST)
+    ap.add_argument("--translator", help="default: our fine-tuned IndicTrans2 if present, else IndicTrans2 1B")
     ap.add_argument("--translator-dir")
     ap.add_argument("--device", choices=["cuda", "cpu"])
     a = ap.parse_args(argv)

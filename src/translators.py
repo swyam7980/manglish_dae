@@ -25,6 +25,13 @@ SYSTEMS = {"it2_dist": ("indictrans", "ai4bharat/indictrans2-indic-en-dist-200M"
            "it2_1b_lora3": ("indictrans", "ai4bharat/indictrans2-indic-en-1B")}  # lora_mt.py: outputs/it2_1b_lora_fp16
 LICENCES = {"it2_dist": "MIT", "it2_1b": "MIT", "opus": "Apache-2.0", "madlad": "Apache-2.0", "nllb": "CC BY-NC 4.0", "it2_1b_lora": "MIT (our fine-tune)", "it2_1b_lora2": "MIT (our fine-tune)", "it2_1b_lora3": "MIT (our fine-tune)"}
 BEST = "it2_1b"  # highest scores on IN22 among the redistributable translators (results/ours_en/translators.md)
+FINE_TUNED = "it2_1b_lora3"  # BEST fine-tuned on film dialogue (lora_mt.py): level with it or better on IN22
+
+
+def default_translator():
+    """The translator the app and pipeline use: our fine-tune when its folder is on this PC, else BEST.
+    Evaluations keep comparing against BEST."""
+    return FINE_TUNED if (OUT_DIR / f"{FINE_TUNED}_fp16" / "model.safetensors").exists() else BEST
 
 
 DTYPES = {"F32": torch.float32, "F16": torch.float16, "BF16": torch.bfloat16, "I64": torch.int64}
