@@ -68,7 +68,7 @@ output.ml { font-family: var(--ml); font-size: 18px; }
       <label for="model-files">Load the model from your PC</label>
       <input id="model-files" type="file" webkitdirectory multiple>
     </div>
-    <p class="note">Choose the model folder. It needs <code>encoder.int8.onnx</code>, <code>decoder.int8.onnx</code>, <code>vocab.json</code> and <code>config.json</code>; in the project they are in <code>outputs/ours_tiny_dialect/onnx</code>.</p>
+    <p class="note">Choose the model folder. It needs <code>encoder.int8.onnx</code>, <code>decoder.int8.onnx</code>, <code>vocab.json</code> and <code>config.json</code>; in the project they are in <code>outputs/ours_tiny_subs/onnx</code>.</p>
   </section>
 
   <section class="panel">
@@ -99,6 +99,30 @@ const EXAMPLES = { clean: ['njaaan naaale varummm', 'ente ammaye ariyooo', 'beac
                    ml: ['njan tomorrow varum', 'ente veedu', 'kerala sarkkar'] };
 const MODEL_FILES = ['encoder.int8.onnx', 'decoder.int8.onnx', 'vocab.json', 'config.json'];
 const GUARD_MIN_RATIO = 0.6;
+// digits used as sounds (same rules as src/numspeak.py): gaya3 -> gayathri, 2day -> today; plain numbers stay digits
+const CHAT = {'2day': 'today', '2dy': 'today', '2moro': 'tomorrow', '2morow': 'tomorrow', '2morrow': 'tomorrow',
+  '2mrw': 'tomorrow', '2mro': 'tomorrow', '2nite': 'tonight', '2nyt': 'tonight', '2night': 'tonight',
+  '2gether': 'together', 'b4': 'before', '4ever': 'forever', '4get': 'forget', '4got': 'forgot', '4u': 'for you',
+  '2u': 'to you', 'gr8': 'great', 'l8': 'late', 'l8r': 'later', 'w8': 'wait', 'w8ing': 'waiting', 'm8': 'mate',
+  'h8': 'hate', 'd8': 'date', 'str8': 'straight', 'n8': 'night', 'f9': 'fine', '1ce': 'once', 'any1': 'anyone',
+  'some1': 'someone', 'every1': 'everyone', 'no1': 'no one', 'sum1': 'someone', 'ne1': 'anyone'};
+const SOUND = {'3': 'thri', '2': 'to', '4': 'for', '8': 'ate', '1': 'one', '9': 'ine'};
+const UNIT = /^\d+(st|nd|rd|th|am|pm|k|g|kg|km|m|cm|mm|ml|l|rs|mb|gb|tb|kb|x|s|hrs?|mins?|secs?|lakhs?|cr|crores?|p|fps|hz|v|w|d)$|^(rs|inr|no|ph)\.?\d+$/;
+function speakWord(w) {
+  const low = w.toLowerCase();
+  if (!/\d/.test(low) || !/[a-z]/.test(low) || UNIT.test(low)) return w;
+  if (CHAT[low]) return CHAT[low];
+  const letters = low.replace(/\d/g, '');
+  if (/\d\d/.test(low) || letters.length <= 2) return w;
+  let out = '';
+  for (let i = 0; i < low.length; i++) {
+    const ch = low[i];
+    if (!SOUND[ch]) { out += ch; continue; }
+    out += (ch === '3' && i > 0 && /[a-z]/.test(low[i - 1]) && !/[aeiou]/.test(low[i - 1])) ? 'ithri' : SOUND[ch];
+  }
+  return out;
+}
+const speakNumbers = t => t.replace(/[A-Za-z0-9_]+/g, speakWord);
 const $ = id => document.getElementById(id);
 let task = 'clean', enc, dec, vocab, cfg, index;
 
@@ -135,22 +159,42 @@ function guard(pred, noisy) {
   return pred.replace(/ /g, '').length < GUARD_MIN_RATIO * fb.replace(/ /g, '').length ? fb : pred;
 }
 
+// lines longer than the training sentences are written piece by piece (same rules as split_long in src/translate.py)
+const LONG = 120, CHUNK = 100;
+function splitLong(text, limit = CHUNK) {
+  const out = [];
+  text = text.trim();
+  while (text.length > limit) {
+    const head = text.slice(0, limit + 1);
+    let cut = Math.max(...[',', ';', ':', '.', '?', '!'].map(c => head.lastIndexOf(c)));
+    cut = cut >= Math.floor(limit / 3) ? cut + 1 : head.lastIndexOf(' ');
+    if (cut <= 0) { const nxt = text.indexOf(' ', limit); cut = nxt > 0 ? nxt : text.length; }
+    out.push(text.slice(0, cut).trim());
+    text = text.slice(cut).trim();
+  }
+  if (text || !out.length) out.push(text);
+  return out;
+}
+
 async function run() {
-  const lines = $('src').value.split('\n').map(l => l.trim().toLowerCase()).filter(Boolean).slice(0, 50);
+  const lines = $('src').value.split('\n').map(l => speakNumbers(l.trim().toLowerCase())).filter(Boolean).slice(0, 50);
   if (!lines.length) return;
   $('go').disabled = true; status('Translating…');
   const t0 = performance.now(), out = [];
   try {
     for (const l of lines) {
-      if (task === 'ml') {  // trained without end punctuation: take it off, write the script, put it back
-        const m = l.match(/[\s.?!,;:]+$/);
-        let p = (await translateLine(m ? l.slice(0, m.index) : l)).replace(/[\s.?!,;:]+$/, '');
-        if (/[\u0d46\u0d47]\u0d02$/.test(p)) p = p.slice(0, -1);  // a stray final sign after a vowel sign
-        out.push(p + (m ? m[0].replace(/\s+/g, '') : ''));
-      } else {
-        const p = await translateLine(l);
-        out.push(guard(p, l));
+      const parts = [];
+      for (const piece of (l.length > LONG ? splitLong(l) : [l])) {
+        if (task === 'ml') {  // trained without end punctuation: take it off, write the script, put it back
+          const m = piece.match(/[\s.?!,;:]+$/);
+          let p = (await translateLine(m ? piece.slice(0, m.index) : piece)).replace(/[\s.?!,;:]+$/, '');
+          if (/[\u0d46\u0d47]\u0d02$/.test(p)) p = p.slice(0, -1);  // a stray final sign after a vowel sign
+          parts.push(p + (m ? m[0].replace(/\s+/g, '') : ''));
+        } else {
+          parts.push(guard(await translateLine(piece), piece));
+        }
       }
+      out.push(parts.filter(Boolean).join(' '));
       $('out').textContent = out.join('\n');
     }
     status(`${lines.length} line${lines.length > 1 ? 's' : ''} in ${((performance.now() - t0) / 1000).toFixed(2)} s, on this device`);
