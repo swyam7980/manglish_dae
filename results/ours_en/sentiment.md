@@ -4,9 +4,9 @@ DravidianCodeMix Malayalam test, Latin-script comments: 953 comments with a posi
 
 | | accuracy | macro-F1 |
 |---|---|---|
-| Cardiff Twitter RoBERTa on our English | 0.485 | 0.443 |
+| Cardiff Twitter RoBERTa on our English | 0.496 | 0.460 |
 | always positive | 0.462 | 0.211 |
 
-F1 per class: negative 0.34 (162), neutral 0.57 (351), positive 0.42 (440)
+F1 per class: negative 0.37 (162), neutral 0.58 (351), positive 0.43 (440)
 
-The 87 mixed-feelings comments were labelled: negative 12, neutral 63, positive 12.
+The 87 mixed-feelings comments were labelled: negative 16, neutral 55, positive 16.

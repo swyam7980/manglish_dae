@@ -77,21 +77,22 @@ def first_stage_script(tag, frames, batch):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--systems", nargs="+", choices=list(SYSTEMS), required=True)
+    ap.add_argument("--systems", nargs="+", choices=list(SYSTEMS), default=[])
     ap.add_argument("--first", help="output tag of a first-stage model: score its script instead of the saved ones")
     ap.add_argument("--beams", type=int, default=5)
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--max-eval", type=int, default=0, help="cap sentences per set (smoke tests; nothing is saved)")
     ap.add_argument("--device", choices=["cuda", "cpu"])
+    ap.add_argument("--compare-only", action="store_true", help="redo the bootstrap and tables from saved predictions")
     a = ap.parse_args(argv)
     out = RES_DIR / "ours_en"
     path = out / "translators.json"
     summary = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    frames = {s: pd.read_csv(out / f"preds_en_{s}.csv") for s in SETS}
+    frames = {} if a.compare_only else {s: pd.read_csv(out / f"preds_en_{s}.csv") for s in SETS}
     if a.max_eval:
         frames = {s: f.head(a.max_eval).copy() for s, f in frames.items()}
-    inputs = {"gold": "ml", **first_stage_script(a.first, frames, a.batch)} if a.first else INPUTS
-    for name in a.systems:
+    inputs = {"gold": "ml", **first_stage_script(a.first, frames, a.batch)} if a.first and not a.compare_only else INPUTS
+    for name in [] if a.compare_only else a.systems:
         tr = Translator(name, device=a.device, beams=a.beams)
         for st, f in frames.items():
             refs = f["en"].astype(str).tolist()
@@ -131,12 +132,14 @@ def main(argv=None):
         refs = f["en"].astype(str).tolist()
         chrf = lambda col: sentence_chrf(f[col].fillna("").astype(str).tolist(), refs)
         names = [n for n in SYSTEMS if f"{n}__gold" in f]
-        best = max(names, key=lambda n: summary[st][n]["tiny_typed"]["BLEU"])
+        scored = [n for n in names if "tiny_typed" in summary[st][n]]  # the translators compared on the first inputs
+        best = max(scored, key=lambda n: summary[st][n]["tiny_typed"]["BLEU"])
         for n in names:
-            if n != best:
-                for k in ("gold", "tiny_typed"):
-                    m, lo, hi = boot(chrf(f"{best}__{k}"), chrf(f"{n}__{k}"), rng)
-                    summary["vs"].append({"set": st, "input": k, "a": best, "b": n, "mean": m, "lo": lo, "hi": hi})
+            if n != best:  # every other translator against the best, on the inputs both have
+                for k in ("gold", "tiny_typed", "tiny_subs_typed"):
+                    if f"{best}__{k}" in f and f"{n}__{k}" in f:
+                        m, lo, hi = boot(chrf(f"{best}__{k}"), chrf(f"{n}__{k}"), rng)
+                        summary["vs"].append({"set": st, "input": k, "a": best, "b": n, "mean": m, "lo": lo, "hi": hi})
         # newer first-stage models against the one the translators were chosen with, through the chosen translator
         for k in sorted(c[len(BEST) + 2:] for c in f.columns if c.startswith(f"{BEST}__") and c.endswith(("_typed", "_dialect"))):
             kind = "dialect" if k.endswith("_dialect") else "typed"

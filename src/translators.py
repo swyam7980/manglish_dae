@@ -19,8 +19,11 @@ SYSTEMS = {"it2_dist": ("indictrans", "ai4bharat/indictrans2-indic-en-dist-200M"
            "it2_1b": ("indictrans", "ai4bharat/indictrans2-indic-en-1B"),
            "opus": ("marian", "Helsinki-NLP/opus-mt-ml-en"),
            "madlad": ("madlad", "google/madlad400-3b-mt"),
-           "nllb": ("nllb", "facebook/nllb-200-distilled-600M")}
-LICENCES = {"it2_dist": "MIT", "it2_1b": "MIT", "opus": "Apache-2.0", "madlad": "Apache-2.0", "nllb": "CC BY-NC 4.0"}
+           "nllb": ("nllb", "facebook/nllb-200-distilled-600M"),
+           "it2_1b_lora": ("indictrans", "ai4bharat/indictrans2-indic-en-1B"),
+           "it2_1b_lora2": ("indictrans", "ai4bharat/indictrans2-indic-en-1B"),
+           "it2_1b_lora3": ("indictrans", "ai4bharat/indictrans2-indic-en-1B")}  # lora_mt.py: outputs/it2_1b_lora_fp16
+LICENCES = {"it2_dist": "MIT", "it2_1b": "MIT", "opus": "Apache-2.0", "madlad": "Apache-2.0", "nllb": "CC BY-NC 4.0", "it2_1b_lora": "MIT (our fine-tune)", "it2_1b_lora2": "MIT (our fine-tune)", "it2_1b_lora3": "MIT (our fine-tune)"}
 BEST = "it2_1b"  # highest scores on IN22 among the redistributable translators (results/ours_en/translators.md)
 
 

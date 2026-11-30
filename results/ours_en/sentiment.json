@@ -5,19 +5,19 @@
   "rows": 1040,
   "three_way": {
     "n": 953,
-    "accuracy": 0.4848,
-    "macro_f1": 0.4426,
+    "accuracy": 0.4963,
+    "macro_f1": 0.4604,
     "per_class": {
       "negative": {
-        "f1": 0.3354,
+        "f1": 0.3686,
         "support": 162
       },
       "neutral": {
-        "f1": 0.5738,
+        "f1": 0.5833,
         "support": 351
       },
       "positive": {
-        "f1": 0.4185,
+        "f1": 0.4293,
         "support": 440
       }
     }
@@ -25,9 +25,9 @@
   "mixed_feelings": {
     "n": 87,
     "predicted": {
-      "negative": 12,
-      "neutral": 63,
-      "positive": 12
+      "negative": 16,
+      "neutral": 55,
+      "positive": 16
     }
   },
   "majority_class": {

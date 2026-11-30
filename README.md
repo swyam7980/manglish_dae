@@ -252,6 +252,29 @@ general set rose from 23.5 to **32.6 BLEU** (chrF 49.2 to 61.8; paired bootstrap
 +8.9), from noisy input from 18.4 to 29.1, and from casual spellings from 23.1 to 31.9; conversation, whose sentences
 are short, is unchanged (27.5 typed). The real-Malayalam ceiling is 40.2.
 
+### Film dialogue for the script model
+
+The script model's training pairs are mostly formal (BPCC, PMIndia, Wikimedia), while people type conversation.
+`src/subs_data.py` takes OPUS OpenSubtitles v2024 en-ml (Lison and Tiedemann, 2016; www.opensubtitles.org): of its
+2.19M lines, much of the Malayalam lost its vowel signs or spaces in old font conversions ("ഞൻഅഞ്ചണ്ണഎണ്ണുന്നു"), so a
+line is kept only when at least 80% of its words occur in the clean pairs. Stage directions are removed and IN22 and the
+script test sentences kept out, leaving 148,515 conversational sentences, written in Manglish with Dakshina's spellings
+as `en_data.py` does. Continuing from the dialect Tiny for 2 epochs on these plus the 212,000 pairs (85 minutes):
+
+```bash
+python subs_data.py && cat ../data/processed/ours_en_train.jsonl ../data/processed/ours_subs_train.jsonl > ../data/processed/ours_script_train.jsonl
+python train_tiny.py --en-file ours_script_train.jsonl --script-only --dialect --mlx-max 0 --init-from ours_tiny_dialect --tag ours_tiny_subs --epochs 2 --lr 3e-4
+```
+
+| (both with long-line splitting) | Script CER, clean / noisy / casual | Cleaning CER, base noise | English BLEU, conversation: typed / noisy / mixed / casual | English BLEU, general: typed / noisy / mixed / casual |
+|---|---|---|---|---|
+| Dialect Tiny | 6.06 / 8.66 / 6.24 | 2.32 | 27.5 / 24.2 / 27.0 / 27.1 | 32.6 / 29.1 / 31.6 / 31.9 |
+| + film dialogue (`ours_tiny_subs`, now the default) | **5.93 / 8.41 / 6.10** | **2.28** | **28.5 / 25.8 / 28.0 / 28.4** | **33.0 / 29.3 / 32.2 / 32.3** |
+
+English is through IndicTrans2 1B. Against the script-focused Tiny as first evaluated (no splitting), the pipeline
+now gains +2.1 sentence chrF on typed conversation (95% CI +1.5 to +2.6) and +10.0 on typed general text (+9.2 to
++10.8). The browser demo's model folder is now `outputs/ours_tiny_subs/onnx`.
+
 ### Numbers used as sounds, and sentiment of the English
 
 Chat Manglish uses digits for sounds: "gaya3" (Gayathri), "3ssur" (Thrissur), "2day", "gr8", "b4". `src/numspeak.py`
@@ -272,7 +295,8 @@ python src/sentiment_en.py --eval     # needs DravidianCodeMix (zenodo.org/recor
 ```
 
 `--eval` measures the whole chain on 953 Manglish YouTube comments with human labels (DravidianCodeMix test,
-Chakravarthi et al., 2021): accuracy 0.485 and macro-F1 0.443, against 0.462 / 0.211 for always answering positive
+Chakravarthi et al., 2021): accuracy 0.496 and macro-F1 0.460 with the film-dialogue script model (0.485 / 0.443
+before it), against 0.462 / 0.211 for always answering positive
 (`results/ours_en/sentiment.md`). The sentiment model is not the weak link: film-fan slang is lost in translation
 ("ejjathi item", amazing, becomes "Ejjatji here"; "box office ne kollaaame" becomes "Kill the Box Office"), so most
 positive comments come out neutral. Better script and translation steps raise this score too.
@@ -307,6 +331,45 @@ Manglish; 844,000 characters, inside Azure's free tier; difference is the paired
 Azure is ahead on conversation by about 1.5 BLEU, behind on formal text from real Malayalam, and level on formal text
 from our script. A commercial translator is therefore not much better than the open one, and on general text most of
 what is lost between real Malayalam (40.2) and Manglish (23.5) is lost in our script step, not in the translation.
+
+### Fine-tuning the translator
+
+Two other ways to a better Malayalam → English step were tried after the script step improved.
+
+**Sarvam-Translate** (`src/sarvam_mt.py`, Gemma 3 4B, 4-bit on our 8 GB GPU) was worse than IndicTrans2 1B on the
+first IN22 sentences we scored (BLEU from real Malayalam: conversation 25.0 against 32.0, general 27.8 against 40.9),
+and added sentences that were not in the input, so it was not run in full.
+
+**LoRA on IndicTrans2 1B** (`src/lora_mt.py`, written without `peft`, which needs a newer `transformers`). The training
+pairs are the OpenSubtitles lines above whose LaBSE similarity (`src/labse_filter.py`, sentence-transformers/LaBSE,
+Apache-2.0) is at least 0.75, 77,169 pairs, each given twice: with the real Malayalam and with the Malayalam our script
+model writes from its Manglish, so the translator learns to read our script's mistakes. 60,000 earlier pairs are mixed
+back in so it does not forget formal text (273,338 rows). r 16, alpha 32 on attention and feed-forward (17.7M trainable
+parameters), one epoch, LR 2e-4, about 80 minutes; the adapter is merged into `outputs/it2_1b_lora3_fp16`.
+
+```bash
+python labse_filter.py && python lora_mt.py data --tiny ours_tiny_subs
+python lora_mt.py train --tag it2_1b_lora3 && python lora_mt.py merge --tag it2_1b_lora3
+python eval_translators.py --systems it2_1b_lora3 --first ours_tiny_subs
+```
+
+The first two runs gave worse English (conversation from real Malayalam 27.3 and 28.2 against 31.2) because the English
+targets went in untokenised: IndicTrans2 was trained on Moses-tokenised English, so "word," became an unknown token and
+the model learned to drop punctuation. Tokenising the targets the same way fixed it (dev loss before training 2.15 →
+1.30), and the third run is level with or slightly better than the original:
+
+| IN22 set, input (BLEU / chrF) | IndicTrans2 1B | + our LoRA | difference, sentence chrF (95% CI) |
+|---|---|---|---|
+| Conversation, real Malayalam | 31.2 / 55.4 | 31.7 / 55.8 | +0.7 (+0.1 to +1.3) |
+| Conversation, from our script (typed) | 28.5 / 53.6 | 28.3 / 53.6 | 0.0 (-0.6 to +0.7) |
+| Conversation, from our script (noisy / mixed / casual) | 25.8 / 28.0 / 28.4 BLEU | 26.0 / 27.9 / 28.2 BLEU | |
+| General, real Malayalam | 40.2 / 66.1 | 40.4 / 66.0 | +0.1 (-0.3 to +0.5) |
+| General, from our script (typed) | 33.0 / 62.1 | 34.6 / 62.7 | +0.6 (+0.2 to +1.0) |
+| General, from our script (noisy / mixed / casual) | 29.3 / 32.2 / 32.3 BLEU | 30.3 / 33.0 / 34.2 BLEU | |
+
+The gain is small and the merged model is 2 GB that a fresh copy of the project does not have, so IndicTrans2 1B stays
+the default; `python app.py --translator it2_1b_lora3` (or `pipeline.py --translator it2_1b_lora3`) uses the
+fine-tune. Most of what conversation loses is still in the script step and in slang neither model knows.
 
 ### Free hosting
 
