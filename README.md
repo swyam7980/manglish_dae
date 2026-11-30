@@ -271,9 +271,10 @@ python train_tiny.py --en-file ours_script_train.jsonl --script-only --dialect -
 | Dialect Tiny | 6.06 / 8.66 / 6.24 | 2.32 | 27.5 / 24.2 / 27.0 / 27.1 | 32.6 / 29.1 / 31.6 / 31.9 |
 | + film dialogue (`ours_tiny_subs`, now the default) | **5.93 / 8.41 / 6.10** | **2.28** | **28.5 / 25.8 / 28.0 / 28.4** | **33.0 / 29.3 / 32.2 / 32.3** |
 
-English is through IndicTrans2 1B. Against the script-focused Tiny as first evaluated (no splitting), the pipeline
-now gains +2.1 sentence chrF on typed conversation (95% CI +1.5 to +2.6) and +10.0 on typed general text (+9.2 to
-+10.8). The browser demo's model folder is now `outputs/ours_tiny_subs/onnx`.
+English is through IndicTrans2 1B. Against Manglish-Tiny + English, the first step the translators were chosen
+with (no splitting), the pipeline now gains +2.1 sentence chrF on typed conversation (95% CI +1.5 to +2.6) and +10.0 on typed general text (+9.2 to
++10.8); on casual spellings it is ahead of the script-focused Tiny by +2.6 (+2.0 to +3.1) and +8.6
+(+7.8 to +9.5). The browser demo's model folder is now `outputs/ours_tiny_subs/onnx`.
 
 ### Numbers used as sounds, and sentiment of the English
 
