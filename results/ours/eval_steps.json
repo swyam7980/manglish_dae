@@ -8,6 +8,7 @@
   {"name": "IN22 through fine-tuned translator 1", "minutes": 61},
   {"name": "IN22 through fine-tuned translator 2, and the bootstrap comparisons", "minutes": 99},
   {"name": "IN22 through fine-tuned translator 3", "minutes": 96},
+  {"name": "IN22 through fine-tuned translator 4, and the bootstrap comparisons", "minutes": 55},
   {"name": "Sentiment of the English on 1,040 DravidianCodeMix comments", "minutes": 43}
  ]
 }

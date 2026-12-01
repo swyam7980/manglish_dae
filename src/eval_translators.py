@@ -17,7 +17,7 @@ import deps_mt  # noqa: F401  (must come before transformers)
 from config import OUT_DIR, RES_DIR
 from eval_en import boot, en_scores, sentence_chrf
 from noise import dialect_variants
-from translators import BEST, LICENCES, SYSTEMS, Translator
+from translators import BEST, FINE_TUNED, LICENCES, SYSTEMS, Translator
 
 ONLINE_LICENCE = {"google": "Google Cloud API (paid)", "azure": "Azure API (paid)", "sarvam": "GPL-3.0"}  # eval_online.py
 
@@ -148,6 +148,11 @@ def main(argv=None):
                 m, lo, hi = boot(chrf(f"{BEST}__{k}"), chrf(f"{BEST}__{base}"), rng)
                 summary["vs"].append({"set": st, "input": kind, "a": f"{BEST} from {k.rsplit('_', 1)[0]}",
                                       "b": f"{BEST} from {base.rsplit('_', 1)[0]}", "mean": m, "lo": lo, "hi": hi})
+        new, old = FINE_TUNED[:2]  # the default fine-tune against the one before it, own generator so the rows above keep their values
+        for k in ("gold", "tiny_subs_typed", "tiny_subs_noisy", "tiny_subs_mixed", "tiny_subs_dialect"):
+            if f"{old}__{k}" in f and f"{new}__{k}" in f:
+                m, lo, hi = boot(chrf(f"{old}__{k}"), chrf(f"{new}__{k}"), np.random.default_rng(0))
+                summary["vs"].append({"set": st, "input": k, "a": old, "b": new, "mean": m, "lo": lo, "hi": hi})
     path.write_text(json.dumps(summary, indent=1, ensure_ascii=False), encoding="utf-8")
     write_markdown(summary, out / "translators.md")
     return summary

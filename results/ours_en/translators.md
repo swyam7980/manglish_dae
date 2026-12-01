@@ -11,6 +11,7 @@
 | it2_1b_lora | MIT (our fine-tune) | 27.3 / 53.9 | - | - | - | - | - | - | - | - | - | - | - | - | - | 25.5 / 52.6 | 25.1 / 52.3 | 23.3 / 49.9 | 25.6 / 52.7 |
 | it2_1b_lora2 | MIT (our fine-tune) | 28.2 / 54.0 | - | - | - | - | - | - | - | - | - | - | - | - | - | 25.2 / 52.2 | 24.9 / 51.9 | 23.3 / 49.5 | 25.3 / 52.3 |
 | it2_1b_lora3 | MIT (our fine-tune) | 31.7 / 55.8 | - | - | - | - | - | - | - | - | - | - | - | - | - | 28.2 / 53.5 | 27.9 / 53.2 | 25.9 / 50.9 | 28.2 / 53.6 |
+| it2_1b_lora4 | MIT (our fine-tune) | 30.7 / 55.1 | - | - | - | - | - | - | - | - | - | - | - | - | - | 28.7 / 53.9 | 28.3 / 53.6 | 26.4 / 51.2 | 28.8 / 54.0 |
 | azure | Azure API (paid) | 31.6 / 56.6 | - | - | - | - | - | 28.6 / 54.2 | 28.3 / 54.1 | 25.7 / 50.9 | 29.0 / 54.6 | - | - | - | - | - | - | - | - |
 
 ## in22_gen
@@ -24,6 +25,7 @@
 | it2_1b_lora | MIT (our fine-tune) | 31.5 / 63.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | 27.6 / 60.4 | 26.9 / 60.0 | 25.0 / 57.6 | 27.9 / 60.6 |
 | it2_1b_lora2 | MIT (our fine-tune) | 31.4 / 63.3 | - | - | - | - | - | - | - | - | - | - | - | - | - | 27.4 / 60.4 | 27.2 / 60.2 | 24.9 / 57.6 | 27.9 / 60.8 |
 | it2_1b_lora3 | MIT (our fine-tune) | 40.4 / 66.0 | - | - | - | - | - | - | - | - | - | - | - | - | - | 34.2 / 62.4 | 33.0 / 61.9 | 30.3 / 59.0 | 34.5 / 62.7 |
+| it2_1b_lora4 | MIT (our fine-tune) | 40.3 / 66.0 | - | - | - | - | - | - | - | - | - | - | - | - | - | 33.5 / 62.1 | 32.8 / 61.9 | 30.2 / 59.2 | 33.9 / 62.5 |
 | azure | Azure API (paid) | 36.9 / 64.5 | - | - | - | - | - | 22.9 / 49.1 | 22.3 / 48.8 | 18.0 / 43.1 | 23.2 / 49.1 | - | - | - | - | - | - | - | - |
 
 Paired bootstrap on sentence chrF (first minus second, positive favours the first):
@@ -50,27 +52,41 @@ Paired bootstrap on sentence chrF (first minus second, positive favours the firs
 - in22_conv/tiny_subs_typed: it2_1b - it2_1b_lora2: +1.40 (95% CI +0.68 to +2.12)
 - in22_conv/gold: it2_1b - it2_1b_lora3: -0.69 (95% CI -1.28 to -0.09)
 - in22_conv/tiny_subs_typed: it2_1b - it2_1b_lora3: -0.04 (95% CI -0.65 to +0.58)
-- in22_conv/typed: it2_1b from byt5 - it2_1b from tiny: -0.46 (95% CI -0.92 to +0.01)
-- in22_conv/dialect: it2_1b from tiny_dialect - it2_1b from tiny_script: +1.25 (95% CI +0.74 to +1.70)
-- in22_conv/typed: it2_1b from tiny_dialect - it2_1b from tiny: +1.01 (95% CI +0.54 to +1.48)
-- in22_conv/typed: it2_1b from tiny_script - it2_1b from tiny: +0.57 (95% CI +0.16 to +0.96)
-- in22_conv/dialect: it2_1b from tiny_subs - it2_1b from tiny_script: +2.56 (95% CI +1.96 to +3.14)
-- in22_conv/typed: it2_1b from tiny_subs - it2_1b from tiny: +2.07 (95% CI +1.51 to +2.65)
-- in22_gen/gold: it2_1b - it2_dist: +1.43 (95% CI +1.01 to +1.85)
-- in22_gen/tiny_typed: it2_1b - it2_dist: +1.26 (95% CI +0.81 to +1.68)
-- in22_gen/gold: it2_1b - opus: +36.35 (95% CI +35.37 to +37.32)
-- in22_gen/tiny_typed: it2_1b - opus: +26.61 (95% CI +25.60 to +27.51)
-- in22_gen/gold: it2_1b - nllb: +6.55 (95% CI +5.89 to +7.26)
-- in22_gen/tiny_typed: it2_1b - nllb: +4.58 (95% CI +3.96 to +5.21)
-- in22_gen/gold: it2_1b - it2_1b_lora: +2.50 (95% CI +2.04 to +2.97)
-- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora: +1.62 (95% CI +1.14 to +2.12)
-- in22_gen/gold: it2_1b - it2_1b_lora2: +2.27 (95% CI +1.86 to +2.68)
-- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora2: +1.30 (95% CI +0.83 to +1.72)
-- in22_gen/gold: it2_1b - it2_1b_lora3: -0.10 (95% CI -0.46 to +0.26)
-- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora3: -0.62 (95% CI -1.04 to -0.21)
-- in22_gen/typed: it2_1b from byt5 - it2_1b from tiny: -0.83 (95% CI -1.26 to -0.39)
-- in22_gen/dialect: it2_1b from tiny_dialect - it2_1b from tiny_script: +8.33 (95% CI +7.58 to +9.10)
-- in22_gen/typed: it2_1b from tiny_dialect - it2_1b from tiny: +9.66 (95% CI +8.90 to +10.52)
-- in22_gen/typed: it2_1b from tiny_script - it2_1b from tiny: +1.17 (95% CI +0.81 to +1.55)
-- in22_gen/dialect: it2_1b from tiny_subs - it2_1b from tiny_script: +8.63 (95% CI +7.82 to +9.47)
-- in22_gen/typed: it2_1b from tiny_subs - it2_1b from tiny: +9.98 (95% CI +9.23 to +10.83)
+- in22_conv/gold: it2_1b - it2_1b_lora4: +0.13 (95% CI -0.50 to +0.71)
+- in22_conv/tiny_subs_typed: it2_1b - it2_1b_lora4: -0.85 (95% CI -1.44 to -0.21)
+- in22_conv/typed: it2_1b from byt5 - it2_1b from tiny: -0.46 (95% CI -0.93 to +0.01)
+- in22_conv/dialect: it2_1b from tiny_dialect - it2_1b from tiny_script: +1.25 (95% CI +0.80 to +1.71)
+- in22_conv/typed: it2_1b from tiny_dialect - it2_1b from tiny: +1.01 (95% CI +0.56 to +1.47)
+- in22_conv/typed: it2_1b from tiny_script - it2_1b from tiny: +0.57 (95% CI +0.17 to +0.98)
+- in22_conv/dialect: it2_1b from tiny_subs - it2_1b from tiny_script: +2.56 (95% CI +1.97 to +3.11)
+- in22_conv/typed: it2_1b from tiny_subs - it2_1b from tiny: +2.07 (95% CI +1.52 to +2.64)
+- in22_conv/gold: it2_1b_lora3 - it2_1b_lora4: +0.82 (95% CI +0.19 to +1.46)
+- in22_conv/tiny_subs_typed: it2_1b_lora3 - it2_1b_lora4: -0.82 (95% CI -1.51 to -0.15)
+- in22_conv/tiny_subs_noisy: it2_1b_lora3 - it2_1b_lora4: -0.60 (95% CI -1.21 to +0.01)
+- in22_conv/tiny_subs_mixed: it2_1b_lora3 - it2_1b_lora4: -0.84 (95% CI -1.55 to -0.16)
+- in22_conv/tiny_subs_dialect: it2_1b_lora3 - it2_1b_lora4: -0.79 (95% CI -1.48 to -0.12)
+- in22_gen/gold: it2_1b - it2_dist: +1.43 (95% CI +0.99 to +1.90)
+- in22_gen/tiny_typed: it2_1b - it2_dist: +1.26 (95% CI +0.84 to +1.67)
+- in22_gen/gold: it2_1b - opus: +36.35 (95% CI +35.48 to +37.34)
+- in22_gen/tiny_typed: it2_1b - opus: +26.61 (95% CI +25.60 to +27.54)
+- in22_gen/gold: it2_1b - nllb: +6.55 (95% CI +5.85 to +7.21)
+- in22_gen/tiny_typed: it2_1b - nllb: +4.58 (95% CI +3.95 to +5.25)
+- in22_gen/gold: it2_1b - it2_1b_lora: +2.50 (95% CI +2.04 to +2.93)
+- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora: +1.62 (95% CI +1.16 to +2.10)
+- in22_gen/gold: it2_1b - it2_1b_lora2: +2.27 (95% CI +1.84 to +2.68)
+- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora2: +1.30 (95% CI +0.87 to +1.72)
+- in22_gen/gold: it2_1b - it2_1b_lora3: -0.10 (95% CI -0.46 to +0.27)
+- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora3: -0.62 (95% CI -1.05 to -0.20)
+- in22_gen/gold: it2_1b - it2_1b_lora4: +0.03 (95% CI -0.36 to +0.42)
+- in22_gen/tiny_subs_typed: it2_1b - it2_1b_lora4: -0.33 (95% CI -0.78 to +0.05)
+- in22_gen/typed: it2_1b from byt5 - it2_1b from tiny: -0.83 (95% CI -1.28 to -0.40)
+- in22_gen/dialect: it2_1b from tiny_dialect - it2_1b from tiny_script: +8.33 (95% CI +7.55 to +9.15)
+- in22_gen/typed: it2_1b from tiny_dialect - it2_1b from tiny: +9.66 (95% CI +8.87 to +10.44)
+- in22_gen/typed: it2_1b from tiny_script - it2_1b from tiny: +1.17 (95% CI +0.81 to +1.50)
+- in22_gen/dialect: it2_1b from tiny_subs - it2_1b from tiny_script: +8.63 (95% CI +7.83 to +9.41)
+- in22_gen/typed: it2_1b from tiny_subs - it2_1b from tiny: +9.98 (95% CI +9.23 to +10.80)
+- in22_gen/gold: it2_1b_lora3 - it2_1b_lora4: +0.13 (95% CI -0.17 to +0.43)
+- in22_gen/tiny_subs_typed: it2_1b_lora3 - it2_1b_lora4: +0.29 (95% CI -0.02 to +0.60)
+- in22_gen/tiny_subs_noisy: it2_1b_lora3 - it2_1b_lora4: -0.03 (95% CI -0.36 to +0.26)
+- in22_gen/tiny_subs_mixed: it2_1b_lora3 - it2_1b_lora4: +0.15 (95% CI -0.16 to +0.46)
+- in22_gen/tiny_subs_dialect: it2_1b_lora3 - it2_1b_lora4: +0.38 (95% CI +0.06 to +0.71)

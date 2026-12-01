@@ -278,7 +278,8 @@ const CN = {mbart: 'mBART-50', byt5: 'ByT5-base', 'mt5_lr1e-3': 'mT5, LR 1e-3', 
   ours_byt5_en: 'Manglish-ByT5 + English (ours)', ours_tiny_en: 'Manglish-Tiny + English (ours)',
   ours_tiny_script: 'Manglish-Tiny, script-focused (ours)', ours_tiny_dialect: 'Manglish-Tiny, + dialect spellings (ours)',
   ours_tiny_subs: 'Manglish-Tiny, + film dialogue (ours, default)', it2_1b_lora: 'IndicTrans2 1B fine-tune 1',
-  it2_1b_lora2: 'IndicTrans2 1B fine-tune 2', it2_1b_lora3: 'IndicTrans2 1B fine-tune 3 (default translator)'};
+  it2_1b_lora2: 'IndicTrans2 1B fine-tune 2', it2_1b_lora3: 'IndicTrans2 1B fine-tune 3',
+  it2_1b_lora4: 'IndicTrans2 1B fine-tune 4 (default translator)'};
 const NEURAL = ['mbart', 'byt5', 'mt5_lr1e-3', 'mt5', 'mbart_plusall', 'byt5_plusall', 'mt5_lr1e-3_plusall', 'mt5_plusall'];
 const SRC_NAME = {ALL: 'All sources', sellai_manglish: 'SeLLaI Manglish', 'sellai_mixed-code': 'SeLLaI Mixed-Code', dakshina_ml: 'Dakshina'};
 const short = k => SHORT[k] || k;
@@ -594,7 +595,7 @@ function renderCompute() {
     let c = '<thead><tr><th>Model</th><th>What it learned</th><th>Training rows</th><th>Steps</th><th>Minutes</th><th>Peak GPU GB</th></tr></thead><tbody>';
     T.forEach(([k, i]) => {
       const lora = k.indexOf('it2_') === 0;
-      const what = lora ? (i.kinds ? 'formal pairs, mostly as our script writes them' : 'film dialogue and formal pairs') + (k === 'it2_1b_lora3' ? ', English targets tokenised' : ', targets untokenised (bug)')
+      const what = lora ? (i.kinds ? 'formal pairs, mostly as our script writes them' : 'film dialogue and formal pairs') + (k === 'it2_1b_lora3' || k === 'it2_1b_lora4' ? ', English targets tokenised' : ', targets untokenised (bug)')
         : (k.indexOf('_en') > 0 ? 'cleaning, script and English' : (k === 'ours_byt5' || k === 'ours_tiny') ? 'cleaning and script' : 'cleaning and script, continued');
       const rows = lora ? i.train_rows : (i.examples ? Math.round(i.examples / i.epochs) : (i.clean_rows + i.ml_rows + (i.en_rows || 0) + (i.mlx_rows || 0)));
       c += `<tr><td>${dot(k)}${cname(k)}</td><td class="tl wrap-ok">${what}</td><td class="num">${rows ? rows.toLocaleString() : '-'}</td><td class="num">${i.steps.toLocaleString()}</td><td class="num">${fmt(i.minutes, 1)}</td><td class="num">${i.peak_gpu_gb === null || i.peak_gpu_gb === undefined ? '-' : fmt(i.peak_gpu_gb)}</td></tr>`;
@@ -614,7 +615,7 @@ function renderCompute() {
 
 const OURS = ['ours_byt5', 'ours_tiny', 'ours_byt5_en', 'ours_tiny_en', 'ours_tiny_script', 'ours_tiny_dialect', 'ours_tiny_subs'];
 const OURS_TRAIN = ['ours_byt5', 'ours_tiny', 'ours_byt5_en', 'ours_tiny_en', 'ours_tiny_script', 'ours_tiny_dialect', 'ours_tiny_subs',
-  'it2_1b_lora', 'it2_1b_lora2', 'it2_1b_lora3'];
+  'it2_1b_lora', 'it2_1b_lora2', 'it2_1b_lora3', 'it2_1b_lora4'];
 const oursTrain = () => OURS_TRAIN.map(k => [k, X['train_' + k]]).filter(([, i]) => i);
 const oursMinutes = () => {
   const t = oursTrain().reduce((a, [, i]) => a + i.minutes, 0);
@@ -708,30 +709,31 @@ function renderOurs() {
       ['it2_1b', 'tiny_script', 'Script-focused Tiny (no splitting)'],
       ['it2_1b', 'tiny_dialect', '+ casual spellings, long lines in pieces'],
       ['it2_1b', 'tiny_subs', '+ film dialogue (default first step)'],
-      ['it2_1b_lora3', 'tiny_subs', '+ fine-tuned IndicTrans2 (default translator)']];
+      ['it2_1b_lora3', 'tiny_subs', '+ fine-tuned IndicTrans2, run 3 (formal pairs)'],
+      ['it2_1b_lora4', 'tiny_subs', '+ fine-tuned IndicTrans2, run 4 (film dialogue and formal; default translator)']];
     const b = (v, k) => v && v[k] ? fmt(v[k].BLEU, 1) : '-';
     const trip = (v, p) => `${b(v, p + '_typed')} / ${b(v, p + '_noisy')} / ${b(v, p + '_dialect')}`;
     let p = '<thead><tr><th>First step, then translator</th><th>Conversation (1,503)</th><th>General (1,024)</th></tr></thead><tbody>';
     PIPE.filter(([t]) => M.in22_conv[t]).forEach(([t, k, label], i) => {
       const cells = ['in22_conv', 'in22_gen'].map(st => trip(M[st][t], k));
-      const bold = i === PIPE.length - 1;
+      const bold = t === 'it2_1b_lora4';
       p += `<tr><td>${label}</td>` + cells.map(c => `<td class="num">${bold ? '<strong>' + c + '</strong>' : c}</td>`).join('') + '</tr>';
     });
-    p += `<tr class="total"><td>Real Malayalam, IndicTrans2 1B / fine-tuned (ceiling)</td>` + ['in22_conv', 'in22_gen'].map(st =>
-      `<td class="num">${b(M[st].it2_1b, 'gold')} / ${b(M[st].it2_1b_lora3, 'gold')}</td>`).join('') + '</tr>';
+    p += `<tr class="total"><td>Real Malayalam, IndicTrans2 1B / run 3 / run 4 (ceiling)</td>` + ['in22_conv', 'in22_gen'].map(st =>
+      `<td class="num">${b(M[st].it2_1b, 'gold')} / ${b(M[st].it2_1b_lora3, 'gold')} / ${b(M[st].it2_1b_lora4, 'gold')}</td>`).join('') + '</tr>';
     el('ourspipe').innerHTML = p + '</tbody>';
     el('ourspipe-note').innerHTML = C.oursPipeNote || '';
-    if (M.in22_conv.it2_1b_lora3) {
+    if (M.in22_conv.it2_1b_lora3 && M.in22_conv.it2_1b_lora4) {
       el('ourslora-panel').hidden = false;
       const ROWS = [['in22_conv', 'gold', 'Conversation, real Malayalam'], ['in22_conv', 'tiny_subs_typed', 'Conversation, from our script'],
         ['in22_gen', 'gold', 'General, real Malayalam'], ['in22_gen', 'tiny_subs_typed', 'General, from our script']];
       const bc = v => v ? `${fmt(v.BLEU, 1)} / ${fmt(v.chrF, 1)}` : '-';
-      const vs = (st, k) => (M.vs || []).find(v => v.set === st && v.input === k && v.a === 'it2_1b' && v.b === 'it2_1b_lora3');
-      let l = '<thead><tr><th>IN22 set, input</th><th>IndicTrans2 1B</th><th>Fine-tune 3</th><th>Fine-tune minus original, sentence chrF (95% CI)</th></tr></thead><tbody>';
+      const vs = (st, k, a, b) => (M.vs || []).find(v => v.set === st && v.input === k && v.a === a && v.b === b);
+      const dif = v => v ? `${fmt(-v.mean, 1)} <span class="sd">(${fmt(-v.hi, 1)} to ${fmt(-v.lo, 1)})</span>` : '-';
+      let l = '<thead><tr><th>IN22 set, input</th><th>IndicTrans2 1B</th><th>Fine-tune 3</th><th>Fine-tune 4</th><th>3 minus original</th><th>4 minus original</th><th>4 minus 3</th></tr></thead><tbody>';
       ROWS.forEach(([st, k, label]) => {
-        const v = vs(st, k);
-        const d = v ? `${fmt(-v.mean, 1)} <span class="sd">(${fmt(-v.hi, 1)} to ${fmt(-v.lo, 1)})</span>` : '-';
-        l += `<tr><td>${label}</td><td class="num">${bc(M[st].it2_1b[k])}</td><td class="num">${bc(M[st].it2_1b_lora3[k])}</td><td class="num">${d}</td></tr>`;
+        l += `<tr><td>${label}</td>` + ['it2_1b', 'it2_1b_lora3', 'it2_1b_lora4'].map(t => `<td class="num">${bc(M[st][t][k])}</td>`).join('') +
+          [['it2_1b', 'it2_1b_lora3'], ['it2_1b', 'it2_1b_lora4'], ['it2_1b_lora3', 'it2_1b_lora4']].map(([a, b2]) => `<td class="num">${dif(vs(st, k, a, b2))}</td>`).join('') + '</tr>';
       });
       el('ourslora').innerHTML = l + '</tbody>';
       el('ourslora-note').innerHTML = C.oursLoraNote || '';
@@ -803,7 +805,7 @@ EXTRA_FILES = (("combined", "combined_all/combined_summary.json"), ("robustness"
                ("eval_steps", "ours/eval_steps.json"),
                *((f"train_{k}", f"ours/train_info_{k}.json") for k in (
                    "ours_byt5", "ours_tiny", "ours_byt5_en", "ours_tiny_en", "ours_tiny_script", "ours_tiny_dialect",
-                   "ours_tiny_subs", "it2_1b_lora", "it2_1b_lora2", "it2_1b_lora3")))
+                   "ours_tiny_subs", "it2_1b_lora", "it2_1b_lora2", "it2_1b_lora3", "it2_1b_lora4")))
 
 
 def main(argv=None):

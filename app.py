@@ -5,7 +5,7 @@
     python app.py --translator-dir D:/models/indictrans2     # a downloaded copy of the translator
 
 First-stage folders: outputs/ours_byt5_en/model (else outputs/ours_byt5/model) and outputs/ours_tiny_subs (else the
-older Tiny folders). Translator: outputs/it2_1b_lora3_fp16 (our fine-tune) if present, else IndicTrans2 1B. "Manglish → English" writes Malayalam script with the chosen model, then translates it with the
+older Tiny folders). Translator: outputs/it2_1b_lora4_fp16 (our fine-tune), else it2_1b_lora3_fp16, else IndicTrans2 1B. "Manglish → English" writes Malayalam script with the chosen model, then translates it with the
 second-stage translator (see src/pipeline.py).
 """
 import argparse
@@ -86,7 +86,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="+", choices=list(DEFAULT_DIRS), default=["tiny", "byt5"])
     ap.add_argument("--translator", choices=list(SYSTEMS),
-                    help="default: our fine-tune it2_1b_lora3 if its folder exists, else it2_1b; it2_dist is a quarter of the size")
+                    help="default: our fine-tune it2_1b_lora4 (else it2_1b_lora3) if its folder exists, else it2_1b; it2_dist is a quarter of the size")
     ap.add_argument("--translator-dir", help="folder with the translator's weights (default: the Hugging Face cache)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=7860)

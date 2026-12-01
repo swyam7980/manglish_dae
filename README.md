@@ -24,11 +24,11 @@ Put the SeLLaI file in `data/raw/` (see `data/README.md`).
    | Folder | Size | Needed for |
    |---|---|---|
    | `outputs/ours_tiny_subs/` (model.pt, config.json, vocab.json, onnx/) | 183 MB | everything: cleaning, script, English; `onnx/` for the browser demo |
-   | `outputs/it2_1b_lora3_fp16/` | 2 GB | English with our fine-tuned translator (self-contained, no Hugging Face access needed) |
+   | `outputs/it2_1b_lora4_fp16/` | 2 GB | English with our fine-tuned translator (self-contained, no Hugging Face access needed); `it2_1b_lora3_fp16` also works |
    | `outputs/ours_byt5_en/model/` | 1.1 GB | optional: the large first-stage model in the app |
 
    Nothing else is needed to run the app: no data, no `secrets.env` (only the Azure/Google comparison uses it).
-   Without `it2_1b_lora3_fp16`, the app falls back to IndicTrans2 1B, which is gated on Hugging Face (setup.bat explains).
+   Without either fine-tune folder, the app falls back to IndicTrans2 1B, which is gated on Hugging Face (setup.bat explains).
 2. Double-click `setup.bat` once (Python 3.10 to 3.12 and internet needed for this run). It makes `.venv`, installs
    PyTorch (CUDA build if an NVIDIA GPU is found, otherwise CPU), the project packages and the translator's packages in
    `.deps_mt`, checks the model folders, downloads the two public sentiment models (about 1 GB) and translates a test line
@@ -373,12 +373,16 @@ sentence-transformers/LaBSE, Apache-2.0; 77,169 pairs) and 60,000 of the formal 
 | 1 | all 266,598 (film dialogue and formal, both ways) | 2e-4 | 289 | 27.3 |
 | 2 | 75,646 formal: our script's Malayalam for about 56,900 pairs, real Malayalam for a third of them | 1e-4 | 81 | 28.2 |
 | 3 (`it2_1b_lora3`) | as run 2, English targets tokenised | 1e-4 | 81 | **31.7** |
+| 4 (`it2_1b_lora4`, default) | 177,264 film dialogue and formal, mixed as in run 2, targets tokenised | 1e-4 | 208 | 30.7 |
 
 ```bash
 python labse_filter.py && python lora_mt.py data --tiny ours_tiny_subs
 python lora_mt.py train --tag it2_1b_lora3 --kinds replay_script replay_real --real-share 0.33 --lr 1e-4
 python lora_mt.py merge --tag it2_1b_lora3
 python eval_translators.py --systems it2_1b_lora3 --first ours_tiny_subs
+python lora_mt.py train --tag it2_1b_lora4 --real-share 0.33 --lr 1e-4    # all kinds: film dialogue too
+python lora_mt.py merge --tag it2_1b_lora4
+python eval_translators.py --systems it2_1b_lora4 --first ours_tiny_subs
 ```
 
 The first two runs gave worse English than the untouched model (31.2) because the English targets went in
@@ -395,11 +399,23 @@ after 1.05). The third run is level with or slightly better than the original:
 | General, from our script (typed) | 33.0 / 62.1 | 34.6 / 62.7 | +0.6 (+0.2 to +1.0) |
 | General, from our script (noisy / mixed / casual) | 29.3 / 32.2 / 32.3 BLEU | 30.3 / 33.0 / 34.2 BLEU | |
 
-The app and `pipeline.py` use the fine-tune when `outputs/it2_1b_lora3_fp16` is on the PC, and IndicTrans2 1B
-otherwise (`--translator it2_1b` chooses the original); evaluations still compare against IndicTrans2 1B. The gain is
-largest where it was trained to help, reading our script on formal text (+1.6 BLEU), and small elsewhere: IndicTrans2
-already learned from millions of pairs, and the fine-tune saw no conversation. Training on the film dialogue with the
-fixed tokenisation (run 1's data) has not been tried yet; most of what conversation loses is still in the script step
+Run 4 put the film dialogue back with the fixed targets (dev loss 1.31 → 1.05). It is the only fine-tune that reads
+our script significantly better than the original on conversation; against run 3 it gains there and loses on real
+Malayalam (sentence chrF, 95% CI, from `eval_en.boot` on `results/ours_en/preds_mt_in22_*.csv`):
+
+| IN22 set, input | run 4 (BLEU / chrF) | run 4 − original | run 4 − run 3 |
+|---|---|---|---|
+| Conversation, real Malayalam | 30.7 / 55.1 | -0.1 (-0.7 to +0.5) | -0.8 (-1.5 to -0.2) |
+| Conversation, from our script (typed) | 28.8 / 54.0 | +0.8 (+0.2 to +1.4) | +0.8 (+0.1 to +1.5) |
+| Conversation, from our script (noisy / mixed / casual) | 26.4 / 28.3 / 28.7 BLEU | | +0.6 / +0.8 / +0.8 |
+| General, real Malayalam | 40.3 / 66.0 | 0.0 (-0.4 to +0.4) | -0.1 (-0.4 to +0.2) |
+| General, from our script (typed) | 33.9 / 62.5 | +0.3 (-0.1 to +0.8) | -0.3 (-0.6 to 0.0) |
+| General, from our script (noisy / mixed / casual) | 30.2 / 32.8 / 33.5 BLEU | | 0.0 / -0.2 / -0.4 |
+
+The app reads casual Manglish through our script, so the app and `pipeline.py` use run 4 when
+`outputs/it2_1b_lora4_fp16` is on the PC, else run 3 (`it2_1b_lora3_fp16`), else IndicTrans2 1B
+(`--translator it2_1b` chooses the original); evaluations still compare against IndicTrans2 1B. The gains are small:
+IndicTrans2 already learned from millions of pairs, and most of what conversation loses is still in the script step
 and in slang neither model knows.
 
 ### Free hosting
