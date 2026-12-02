@@ -357,9 +357,9 @@ what is lost between real Malayalam (40.2) and Manglish (23.5) is lost in our sc
 
 Two other ways to a better Malayalam → English step were tried after the script step improved.
 
-**Sarvam-Translate** (`src/sarvam_mt.py`, Gemma 3 4B, 4-bit on our 6 GB GPU) was worse than IndicTrans2 1B on the
-first IN22 sentences we scored (BLEU from real Malayalam: conversation 25.0 against 32.0, general 27.8 against 40.9),
-and added sentences that were not in the input, so it was not run in full.
+**Sarvam-Translate** (`src/sarvam_mt.py`, Gemma 3 4B, 4-bit on our 6 GB GPU) was worse than IndicTrans2 1B
+(BLEU from real Malayalam: 25.4 against 31.2 on the full conversation set, 27.8 against 40.9 on a sample of the general
+set) and added sentences that were not in the input, so it was dropped.
 
 **LoRA on IndicTrans2 1B** (`src/lora_mt.py`, written without `peft`, which needs a newer `transformers`): r 16,
 alpha 32 on attention and feed-forward (17.7M trainable parameters), one epoch, base weights frozen in bf16, adapter
